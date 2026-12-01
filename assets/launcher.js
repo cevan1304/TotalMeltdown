@@ -4,24 +4,21 @@
   const rotate = document.querySelector('#rotate');
   const status = document.querySelector('#status');
   const progress = document.querySelector('#progress');
+  const playIntro = document.querySelector('#play-intro');
   const retry = document.querySelector('#retry');
   const rotateFullscreen = document.querySelector('#rotate-fullscreen');
   const introFullscreen = document.querySelector('#intro-fullscreen');
-  const introSkip = document.querySelector('#intro-skip');
   const portrait = matchMedia('(orientation: portrait)');
   let phase = 'loading';
   let engine;
   let pauseGame;
-  let firstIntro = true;
   let showingIntro = false;
-  let skipIntro;
   let watchdog;
 
   function updateFullscreenButtons() {
     const available = document.fullscreenEnabled && !document.fullscreenElement;
     rotateFullscreen.hidden = !available;
     introFullscreen.hidden = !available || !showingIntro || portrait.matches;
-    introSkip.hidden = !showingIntro || portrait.matches;
   }
 
   async function fullscreen() {
@@ -36,12 +33,11 @@
 
   function updateOrientation() {
     rotate.hidden = !portrait.matches || phase === 'failed';
+    entry.inert = !rotate.hidden;
     canvas.inert = portrait.matches;
     pauseGame?.(portrait.matches);
     updateFullscreenButtons();
-    if (portrait.matches) return;
-    if (phase === 'ready') void launch();
-    else if (phase === 'playing') canvas.focus();
+    if (!portrait.matches && phase === 'playing') canvas.focus();
   }
 
   window.totalMeltdownLauncher = {
@@ -51,18 +47,11 @@
       }
       return fullscreen();
     },
-    takeAutoIntro() {
-      const start = firstIntro;
-      firstIntro = false;
-      return start;
-    },
-    introStarted(onSkip) {
-      skipIntro = onSkip;
+    introStarted() {
       showingIntro = true;
       updateFullscreenButtons();
     },
     introEnded() {
-      skipIntro = undefined;
       showingIntro = false;
       updateFullscreenButtons();
     },
@@ -80,7 +69,9 @@
     canvas.hidden = true;
     entry.hidden = false;
     progress.hidden = true;
+    playIntro.hidden = true;
     retry.hidden = false;
+    status.hidden = false;
     status.textContent = 'Hru sa nepodarilo spustiť. ' + (error?.message || '');
     updateOrientation();
     console.error(error);
@@ -113,7 +104,7 @@
 
   async function loadPack() {
     const [manifestResponse, layoutResponse] = await Promise.all([
-      fetchAsset('packs.json'), fetchAsset('pack-layout.bin'),
+      fetchAsset('packs.json?v=2'), fetchAsset('pack-layout.bin?v=2'),
     ]);
     const manifest = await manifestResponse.json();
     const layout = new Uint8Array(await layoutResponse.arrayBuffer());
@@ -176,6 +167,8 @@
       clearTimeout(watchdog);
       phase = 'ready';
       progress.hidden = true;
+      status.hidden = true;
+      playIntro.hidden = false;
       updateOrientation();
     } catch (error) {
       fail(error);
@@ -185,7 +178,10 @@
   async function launch() {
     if (phase !== 'ready' || portrait.matches) return;
     phase = 'starting';
-    if (navigator.userActivation?.isActive) void fullscreen();
+    void fullscreen();
+    playIntro.hidden = true;
+    status.hidden = false;
+    status.textContent = 'Spúšťam intro…';
     canvas.hidden = false;
     armTimeout();
     try {
@@ -207,10 +203,7 @@
     await fullscreen();
     canvas.focus();
   });
-  introSkip.addEventListener('click', () => {
-    if (!document.fullscreenElement && document.fullscreenEnabled) void fullscreen();
-    skipIntro?.();
-  });
+  playIntro.addEventListener('click', launch);
   retry.addEventListener('click', () => location.reload());
   canvas.addEventListener('contextmenu', event => event.preventDefault());
   window.addEventListener('unhandledrejection', event => {
