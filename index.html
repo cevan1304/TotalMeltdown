@@ -27,9 +27,8 @@
     border-radius: 6px; background: #2a170f; color: #fff2e4; font: 600 0.95rem system-ui,sans-serif; cursor: pointer; }
   button:hover { background: #442417; }
   button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-  #intro-fullscreen, #intro-skip { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top));
+  #intro-fullscreen { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right)); margin: 0; background: #1a0d09e0; }
-  #intro-skip { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); }
   @media (orientation: landscape) { #rotate { display: none; } }
 </style>
 </head>
@@ -40,6 +39,7 @@
     <h1>Total Meltdown</h1>
     <p id="status" role="status">Načítavam hru…</p>
     <progress id="progress" max="100" value="0" aria-label="Načítavanie hry"></progress>
+    <button id="play-intro" type="button" hidden>Spustiť intro</button>
     <button id="retry" type="button" hidden>Načítať znova</button>
   </section>
 </main>
@@ -50,8 +50,7 @@
   </div>
 </section>
 <button id="intro-fullscreen" type="button" hidden>Celá obrazovka</button>
-<button id="intro-skip" type="button" hidden>Preskočiť</button>
 <script src="assets/godot.js" defer></script>
-<script src="assets/launcher.js" defer></script>
+<script src="assets/launcher.js?v=2" defer></script>
 </body>
 </html>
