@@ -104,7 +104,7 @@
 
   async function loadPack() {
     const [manifestResponse, layoutResponse] = await Promise.all([
-      fetchAsset('packs.json?v=2'), fetchAsset('pack-layout.bin?v=2'),
+      fetchAsset('packs.json?v=3'), fetchAsset('pack-layout.bin?v=3'),
     ]);
     const manifest = await manifestResponse.json();
     const layout = new Uint8Array(await layoutResponse.arrayBuffer());
