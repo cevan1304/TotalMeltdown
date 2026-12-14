@@ -1549,13 +1549,13 @@ function prepareMovie(){
   const parts=new Array(14);let next=0;
   async function load(){
    while(next<parts.length){
-    const i=next++,url='assets/flight-v4-'+String(i).padStart(2,'0')+'.bin';
+    const i=next++,url='assets/flight-v7-'+String(i).padStart(2,'0')+'.bin';
     for(let n=0;;n++){
      try{
       const response=await fetch(url);
       if(!response.ok)throw Error(url);
       const bytes=await response.arrayBuffer();
-      if(bytes.byteLength!==(i===13?130297:1500000))throw Error('Incomplete movie');
+      if(bytes.byteLength!==(i===13?1009858:1500000))throw Error('Incomplete movie');
       parts[i]=bytes;break
      }catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,500))}
     }

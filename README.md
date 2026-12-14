@@ -9,7 +9,7 @@ Hra vyžaduje prehliadač s WebGL 2 a podporou DecompressionStream. Na mobile ot
 - `index.html` obsahuje spúšťač, zoznam kapitol, kontrolné súčty a zvukové moduly.
 - `assets/data-wasm-*.bin` obsahuje Godot WebAssembly.
 - `assets/data-pack-*.bin` obsahujú komprimované balíky hry. Spúšťač skladá časti v poradí uvedenom v `index.html` a kontroluje ich po rozbalení. Niektoré dáta používa viac kapitol.
-- `assets/flight-v4-*.bin` obsahujú 14 častí videa s preletom. Načítavajú sa počas titulkov.
+- `assets/flight-v7-*.bin` obsahujú 14 častí videa s preletom. Načítavajú sa počas titulkov.
 - Obal hry je dostupný na adresách `cover.webp` aj `assets/cover.webp` pre existujúce odkazy.
 
 ## Lokálny test a publikovanie
