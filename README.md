@@ -17,3 +17,7 @@ Hra vyžaduje prehliadač s WebGL 2 a podporou DecompressionStream. Na mobile ot
 V koreňovom priečinku spusti `python3 -m http.server 8000` a otvor [lokálnu stránku](http://localhost:8000/). Nahrávanie ďalších kapitol vyžaduje HTTP.
 
 Po zmene vetvy `main` publikuje stránku GitHub Actions podľa `.github/workflows/static.yml`. Pri výmene balíkov aktualizuj aj názvy, poradie a kontrolné súčty v spúšťači.
+
+## Dude v4
+
+Chôdza má osem smerov a osem snímok na smer. Dvojklik používa pôvodné animácie behu s upravenou tvárou. Kapitoly načítavajú súbory `assets/dude4-*.bin` v poradí uvedenom v spúšťači. Spúšťač overuje SHA-256 pôvodných aj výsledných balíkov. Pri aktualizácii treba zachovať aj pôvodné časti `data-pack-*.bin`.
