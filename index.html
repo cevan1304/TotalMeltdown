@@ -1692,6 +1692,7 @@ window.tmFly=function(lang,sound){
 
   async function withMovieAndTaxi(bytes,extra){
     const p=82182992;
+    // The boot patch includes end_credits.gd for both credits views and the three DejaVu Serif subsets.
     // Move only the PCK directory, keeping the original payload in its buffer.
     const out=new Uint8Array(bytes.buffer);
     out.copyWithin(p+extra.length,p,bytes.length);
