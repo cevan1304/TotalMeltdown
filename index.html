@@ -495,7 +495,9 @@ const embeddedGame = {
         try{
           const response=await fetch(url);
           if(!response.ok)throw Error(url+" HTTP "+response.status);
-          return new Uint8Array(await response.arrayBuffer());
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          embeddedGame.onBootProgress?.();
+          return bytes;
         }catch(e){
           if(attempt>=2)throw e;
           await new Promise(resolve=>setTimeout(resolve,700));
@@ -1543,67 +1545,114 @@ if (typeof window !== 'undefined') {
   }
 
 let tmMovie;
+const movieSize=13283175, partSize=3500000;
+const flightParts=Array(Math.ceil(movieSize/partSize)).fill(null);
+let flightLoaded=0;
+let flightProgress;
 function prepareMovie(){
  if(tmMovie)return tmMovie;
+ // One low-priority transfer at a time leaves connections for WASM and the boot pack.
  tmMovie=(async()=>{
-  const parts=new Array(14);let next=0;
-  async function load(){
-   while(next<parts.length){
-    const i=next++,url='assets/flight-v7-'+String(i).padStart(2,'0')+'.bin';
-    for(let n=0;;n++){
-     try{
-      const response=await fetch(url);
-      if(!response.ok)throw Error(url);
-      const bytes=await response.arrayBuffer();
-      if(bytes.byteLength!==(i===13?1009858:1500000))throw Error('Incomplete movie');
-      parts[i]=bytes;break
-     }catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,500))}
+  for(let i=0;i<flightParts.length;i++){
+   if(flightParts[i])continue;
+   const url='assets/flight-v8-'+String(i).padStart(2,'0')+'.bin';
+   for(let n=0;;n++){
+    const controller=new AbortController();
+    let timer;
+    function pulse(){
+     clearTimeout(timer);
+     timer=setTimeout(()=>controller.abort(),60000);
     }
+    try{
+     pulse();
+     const response=await fetch(url,{priority:window.tmFlying?'high':'low',signal:controller.signal});
+     if(!response.ok)throw Error(url+' HTTP '+response.status);
+     const reader=response.body.getReader(),bytes=new Uint8Array(Math.min(partSize,movieSize-i*partSize));
+     let pos=0;
+     for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      pulse();bytes.set(value,pos);pos+=value.length;flightLoaded=i*partSize+pos;flightProgress?.();
+     }
+     if(pos!==bytes.length)throw Error('Incomplete movie');
+     flightParts[i]=bytes;flightProgress?.();break;
+    }catch(e){
+     controller.abort();if(n>=2)throw e;
+     await new Promise(r=>setTimeout(r,500*(n+1)));
+    }finally{clearTimeout(timer)}
    }
   }
-  await Promise.all([load(),load(),load(),load()]);
-  return new Blob(parts,{type:'video/mp4'})
+  const blob=new Blob(flightParts,{type:'video/mp4'});
+  flightParts.fill(null);flightLoaded=0;
+  return blob;
  })().catch(e=>{console.warn('Intro',e);tmMovie=null;return null});
- return tmMovie
+ return tmMovie;
 }
 window.tmFly=function(lang,sound){
- const video=document.createElement('video');
- let ended=false,watch;document.querySelector("#rotate").style.zIndex="9";
- window.tmFlying=true;
- video.playsInline=true;video.preload='auto';video.muted=!sound;
+ if(window.tmFlying)return;
+ const video=document.createElement('video'),resume=document.createElement('button'),label=document.createElement('div');
+ const rotateLayer=document.querySelector('#rotate'),oldZ=rotateLayer.style.zIndex;
+ let ended=false,watch,url='',mode='loading',last=0,stale=0,masterOff=false;
+ rotateLayer.style.zIndex='9';window.tmFlying=true;
+ try{const state=JSON.parse(localStorage.getItem('tm.progress.2026.'+location.pathname+'.audioSwitches')||'null');masterOff=Array.isArray(state)&&state[0]===false}catch{}
+ video.playsInline=true;video.preload='auto';video.muted=!sound||masterOff;
  video.style.cssText='position:fixed;inset:0;z-index:6;width:100%;height:100%;object-fit:contain;background:#000;touch-action:none';
- const resume=document.createElement('button');
- resume.textContent=lang==='sk'?'Prehrať':'Play';
- resume.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:7';
- resume.hidden=true;
- const pauseIfNeeded=()=>{if(ended)return;if(document.hidden||innerHeight>innerWidth)video.pause();else play()};
- function play(){resume.hidden=true;video.play().catch(e=>{if(e.name==='NotAllowedError')resume.hidden=false;else if(e.name!=='AbortError')done()})}
- function done(){
- if(ended)return;ended=true;window.tmFlying=false;clearInterval(watch);resume.remove();
- window.removeEventListener('resize',pauseIfNeeded);document.removeEventListener('visibilitychange',pauseIfNeeded);
- setTimeout(()=>window.tmReveal?.(),6500)
+ resume.style.cssText='position:fixed;top:56%;left:50%;transform:translate(-50%,-50%);z-index:7';
+ label.style.cssText='position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);z-index:7;color:#ffe1b9;text-align:center;width:90%;font:16px system-ui';
+ label.setAttribute('role','status');
+ const blocked=()=>document.hidden||innerHeight>innerWidth;
+ function offer(retry){
+  if(ended)return;
+  mode=retry?'retry':'manual';video.pause();clearInterval(watch);
+  label.hidden=!retry;label.textContent=lang==='sk'?'Intro sa nepodarilo načítať.':'Could not load the intro.';
+  resume.textContent=retry?(lang==='sk'?'Skúsiť znova':'Retry'):(lang==='sk'?'Prehrať':'Play');
+  resume.hidden=false;
  }
- window.tmReveal=()=>{if(!ended)return;window.tmReveal=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{
- video.remove();video.pause();URL.revokeObjectURL(video.src);video.removeAttribute('src');video.load();document.querySelector('#canvas').focus()
- }))};
- video.onended=video.onerror=done;resume.onclick=play;
- document.body.append(video,resume);
- window.addEventListener('resize',pauseIfNeeded);document.addEventListener('visibilitychange',pauseIfNeeded);
- try {
- const begin=blob=>{
- if(ended)return;
- if(!blob){done();return}
- video.src=URL.createObjectURL(blob);
- tmMovie=null;
- pauseIfNeeded()
+ function play(){
+  if(ended||!url||blocked())return;
+  mode='playing';resume.hidden=label.hidden=true;stale=0;last=video.currentTime;
+  clearInterval(watch);
+  watch=setInterval(()=>{
+   if(blocked()||mode!=='playing')return;
+   if(last!==video.currentTime){last=video.currentTime;stale=0}
+   else if(++stale>30)offer(false);
+  },1000);
+  video.play().catch(e=>{if(e.name!=='AbortError'&&mode==='playing')offer(e.name!=='NotAllowedError')});
+ }
+ function orient(){
+  if(ended||mode!=='playing')return;
+  if(blocked())video.pause();else if(video.paused&&!video.ended)play();
+ }
+ function release(){
+  if(!url)return;
+  video.pause();video.removeAttribute('src');video.load();
+  URL.revokeObjectURL(url);url='';
+ }
+ video.onended=()=>{
+  if(ended||!video.ended||!video.currentTime)return;
+  ended=true;window.tmFlying=false;clearInterval(watch);resume.remove();label.remove();
+  window.removeEventListener('resize',orient);document.removeEventListener('visibilitychange',orient);
+  const reveal=()=>{if(window.tmReveal!==reveal)return;window.tmReveal=null;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    video.remove();release();rotateLayer.style.zIndex=oldZ;canvas.focus();
+   }));
+  };
+  window.tmReveal=reveal;setTimeout(reveal,6500);
  };
- let last=-1,stale=0;
- watch=setInterval(()=>{if(!resume.hidden||document.hidden||innerHeight>innerWidth)return;
- if(video.currentTime!==last){last=video.currentTime;stale=0}else if(++stale>30)done()},1000);
- prepareMovie().then(begin).catch(done)
- }catch(e){console.error(e);done()}
+ video.onerror=()=>{if(url&&!ended)offer(true)};
+ async function load(){
+  mode='loading';resume.hidden=true;label.hidden=false;release();
+  flightProgress=()=>{label.textContent=(lang==='sk'?'Načítavam intro… ':'Loading intro… ')+Math.floor(flightLoaded*100/movieSize)+' %'};
+  flightProgress();
+  const blob=await prepareMovie();flightProgress=null;
+  if(!blob){offer(true);return}
+  tmMovie=null;url=URL.createObjectURL(blob);video.src=url;mode='playing';label.hidden=true;orient();
+ }
+ resume.onclick=()=>mode==='retry'?load():play();
+ document.body.append(video,label,resume);
+ window.addEventListener('resize',orient);document.addEventListener('visibilitychange',orient);
+ load();
 };
-
   window.totalMeltdownLauncher = {
     get language() {
       return language;
@@ -1802,6 +1851,8 @@ window.tmFly=function(lang,sound){
         throw new Error(phrase('webgl'));
       }
       armTimeout();
+      prepareMovie();
+      embeddedGame.onBootProgress=()=>{if(phase==="loading")armTimeout()};
       engine = new Engine({
         executable: 'index',
         canvas,
@@ -1819,6 +1870,7 @@ window.tmFly=function(lang,sound){
       if (phase === 'failed') return;
       armTimeout();
       await loadPack();
+      embeddedGame.onBootProgress=null;
       if (phase === 'failed') return;
       clearTimeout(watchdog);
       phase = 'ready';
@@ -1845,7 +1897,6 @@ window.tmFly=function(lang,sound){
       if (phase === 'failed') return;
       clearTimeout(watchdog);
       phase = 'playing';
-      prepareMovie();
       releasePack(streamManifest.boot);
       entry.hidden = true;
       updateOrientation();
