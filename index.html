@@ -1800,21 +1800,21 @@ window.tmFly=function(lang,sound){
     return checkDigest(out,'d74f1fc95e1b8d28006391da1812819fd3d4292920819191ab20a968d903e4fd').then(() => out);
   }
 
-  const thoughtPacks = {"boot.pck":[69626112,69695728,69950344,"25bb2dec2834dc6402bb600be41e9d755d37f460962fd7727cf231109491be8f",69880660,"699b5b912b85c7a870a635f26a8fe8d163fa4a85652f72fc98269ff50a50424e"],"06-10-2.pck":[713632,790048,801580,"60b9f4c514f7e415e9c9008ae6a080cd449a18ca152e8387e90dd592c93114fb",725164,"d74f1fc95e1b8d28006391da1812819fd3d4292920819191ab20a968d903e4fd"],"11-14.pck":[8065920,8069040,8071924,"47cb691691ec135489c00eafc52de8570f0142ce34f139dd4cb0e4aba2087777",8068804,"6b46110b22e4112ae2fce6715504283d1055586105483da7789635cf6f5fa294"],"shared-3-4.pck":[5126624,5149248,5153308,"ee7dbf5a07f754b72375fd5ecc47ab2612fcd73fc0b2f5ea594aeff4308d3d1b",5130684,"6d139fefa6a70e0cbaeb627ce40a1abb57adafe279c92da94376e919ab08a97b"],"15-20.pck":[17645744,17670592,17677164,"ee26183e9d8af306e397b5623006f79c0d4306472134b57a45357070d59c92aa",17652316,"4c6b6ac0a74ca84edac6cc3b86bd24a289319e886ea12ceb76be700fb64ff6e2"],"shared-5-9.pck":[9628000,9656976,9662968,"9a257a8e869a0ac92e9a3d3833ded3aad0fb1ca5c718c3a9ddd1e4d6ef0c7b78",9633992,"2b844eb36298b6200e9a28de2590b89c7ade6ed83a9ab1b3af56e6e0ab57a49f"],"26-30.pck":[24741840,24787968,24798088,"9827cb0bb2c133cd27bc2df585d6e6b93e0066e51c7383ccd9d6c98674169cde",24751960,"ca6ac9c438e0645e4b64285f254e7d46d335e77462eeee091745fd31a9a570c8"],"shared-7-8-10-2.pck":[1497232,1562432,1566912,"11960a7b91e68a6cd789a4b5926cd06a5e0785bdfc8081f1ffc27e3b1e84ab17",1501712,"750da9ef2421cc1a84c7dad77666ae5b5a30f0fdce76d9764b8f53c6e99ec39e"]};
-  let thoughtAssets;
-  function resetThoughtAssetsOnFailure(e) { thoughtAssets = undefined; throw e; }
+  const thoughtPacks = {"boot.pck":[69626112,69696064,69950680,"2a56b8fc3ea4ebbefdb8965e80974208ab2e1cc9ff9a86f8bde6de1430e18c3f",69880660,"699b5b912b85c7a870a635f26a8fe8d163fa4a85652f72fc98269ff50a50424e"],"06-10-2.pck":[713632,790048,801580,"60b9f4c514f7e415e9c9008ae6a080cd449a18ca152e8387e90dd592c93114fb",725164,"d74f1fc95e1b8d28006391da1812819fd3d4292920819191ab20a968d903e4fd"],"11-14.pck":[8065920,8069040,8071924,"47cb691691ec135489c00eafc52de8570f0142ce34f139dd4cb0e4aba2087777",8068804,"6b46110b22e4112ae2fce6715504283d1055586105483da7789635cf6f5fa294"],"shared-3-4.pck":[5126624,5149248,5153308,"ee7dbf5a07f754b72375fd5ecc47ab2612fcd73fc0b2f5ea594aeff4308d3d1b",5130684,"6d139fefa6a70e0cbaeb627ce40a1abb57adafe279c92da94376e919ab08a97b"],"15-20.pck":[17645744,17670592,17677164,"ee26183e9d8af306e397b5623006f79c0d4306472134b57a45357070d59c92aa",17652316,"4c6b6ac0a74ca84edac6cc3b86bd24a289319e886ea12ceb76be700fb64ff6e2"],"shared-5-9.pck":[9628000,9656976,9662968,"1646883e4d1f450c51da9b658b88a61dfa6f4ecbd91146bc6b4e77b9c15538ec",9633992,"2b844eb36298b6200e9a28de2590b89c7ade6ed83a9ab1b3af56e6e0ab57a49f"],"26-30.pck":[24741840,24832320,24842520,"4250da50f064e18162f51a02f5b012cbf2f2d0a6fa8c035a59f7bd71b30e4029",24751960,"ca6ac9c438e0645e4b64285f254e7d46d335e77462eeee091745fd31a9a570c8"],"shared-7-8-10-2.pck":[1497232,1562432,1566912,"11960a7b91e68a6cd789a4b5926cd06a5e0785bdfc8081f1ffc27e3b1e84ab17",1501712,"750da9ef2421cc1a84c7dad77666ae5b5a30f0fdce76d9764b8f53c6e99ec39e"]};
+  const thoughtAssets = {};
   async function applyDudeThoughts(contents, name) {
     const [offset, dir, size, expected, beforeSize, beforeSHA] = thoughtPacks[name];
     if (contents.length !== beforeSize) throw Error(phrase('checksum'));
     await checkDigest(contents,beforeSHA);
-    thoughtAssets ||= (async () => {
-      const response = await fetch('assets/dude-thoughts-68711cc74042.json.gz');
-      if (!response.ok || !response.body) throw Error('Could not load Dude thoughts');
+    const [path, hash] = name === '26-30.pck' ? ['checkpoint-dude-91fba3a660da.json.gz','91fba3a660da4e5cb3b76cf9d038b10c56ce3073adde3c805cb737ae1b0d66fc'] : ['dude-thoughts-b4697e142e10.json.gz','b4697e142e109453a0138b2d455ecbb512ca94941fd6dba42f7fb2582ca75dff'];
+    const pending = thoughtAssets[path] ||= (async () => {
+      const response = await fetch('assets/' + path);
+      if (!response.ok || !response.body) throw Error('Could not load Total Meltdown patch: ' + path);
       const data = new Uint8Array(await response.arrayBuffer());
-      await checkDigest(data,'68711cc7404248705427c0a164c07cdce9eb464214f20befa8f2f2e0930086d8');
+      await checkDigest(data,hash);
       return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
-    })().catch(resetThoughtAssetsOnFailure);
-    const tail = embeddedGame.decode((await thoughtAssets)[name]);
+    })().catch(error => { delete thoughtAssets[path]; throw error; });
+    const tail = embeddedGame.decode((await pending)[name]);
     if (tail.length !== size - offset) throw Error(phrase('checksum'));
     let bytes;
     if (contents.buffer.byteLength >= size) bytes = new Uint8Array(contents.buffer,0,size);
