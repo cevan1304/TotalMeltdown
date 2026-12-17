@@ -1754,7 +1754,7 @@ window.tmFly=function(lang,sound){
   // v4 uses the validated original pack as a source. Each chapter downloads only
   // its new textures, script and PCK directory. Copy forward to compact in place.
   const dudePatches = {"boot.pck":{"moves":[[112,1181072],[9444544,11169152],[24323888,1455120],[30502272,5269920],[36809728,2807056],[41088272,6097168],[49368912,6177936],[55588208,3696],[55598544,40112],[55650128,32],[56062480,10352],[56084080,144],[56094480,29200],[56133104,24640],[56161232,144],[56170096,112],[56194704,3872],[56242496,48448],[56290992,491776],[56786368,19488],[56816736,624624],[57441632,49360],[57882368,14912],[57905296,24249040],[82188032,92016]],"tail":"dude4-0","offset":59859504,"bytes":69880660,"dir":69626112,"sha":"699b5b912b85c7a870a635f26a8fe8d163fa4a85652f72fc98269ff50a50424e"},"06-10-1.pck":{"moves":[[112,7029392],[7570688,2528000],[10964800,6020096]],"tail":"dude4-1","offset":15577600,"bytes":19647680,"dir":19640464,"sha":"fa2b9f531e8f97fa678febd3eb2aba69170968b7753d0ab99e05d94563c69e56"},"shared-2-4.pck":{"moves":[[746224,208]],"tail":"dude4-4","offset":320,"bytes":229060,"dir":228864,"sha":"cca4f97e39314593fd95324914d98ccc9325c0b153f585e088a0deeb49a6afcf"},"shared-2-5-9.pck":{"moves":[[112,2188528],[3261568,917904]],"tail":"dude4-5","offset":3106544,"bytes":3406752,"dir":3404400,"sha":"f67402c245aa50a3e602ee706208ece7e77f6b2447065d3714054b4ced5eed93"},"shared-2-6.pck":{"moves":[[921872,208]],"tail":"dude4-6","offset":320,"bytes":206648,"dir":206448,"sha":"087a9e904c538d4f0d4000a2406b9fe85134c1447fec4309e5ff45cbdae66785"},"shared-3-4.pck":{"moves":[[112,2236000],[3768048,2447344],[6237856,47824]],"tail":"dude4-10","offset":4731280,"bytes":5130684,"dir":5126624,"sha":"6d139fefa6a70e0cbaeb627ce40a1abb57adafe279c92da94376e919ab08a97b"},"shared-3-4-5-9.pck":{"moves":[[269728,208]],"tail":"dude4-13","offset":320,"bytes":85932,"dir":85728,"sha":"7865b661927dd1fb241b30462784eaa7bafb16b5ac1c2aca2e16fa756e5365f2"},"15-20.pck":{"moves":[[112,8414528],[8715456,8034784],[18636064,728480]],"tail":"dude4-14","offset":17177904,"bytes":17652316,"dir":17645744,"sha":"4c6b6ac0a74ca84edac6cc3b86bd24a289319e886ea12ceb76be700fb64ff6e2"},"shared-5-9.pck":{"moves":[[112,3848864],[4009840,5629472],[9667776,80128],[9748368,22992]],"tail":"dude4-21","offset":9581568,"bytes":9633992,"dir":9628000,"sha":"2b844eb36298b6200e9a28de2590b89c7ade6ed83a9ab1b3af56e6e0ab57a49f"},"26-30.pck":{"moves":[[112,1106192],[5335808,14796432],[20150512,48],[20177088,7908912]],"tail":"dude4-23","offset":23811696,"bytes":24751960,"dir":24741840,"sha":"ca6ac9c438e0645e4b64285f254e7d46d335e77462eeee091745fd31a9a570c8"},"shared-7-8-10-1.pck":{"moves":[[112,5342304],[7831568,14761616]],"tail":"dude4-27","offset":20104032,"bytes":20795088,"dir":20793504,"sha":"9013165f088b08ef7d30f60d380b4bf96187259b3e7580f1e362314f904cf596"},"shared-7-8-10-2.pck":{"moves":[[112,536304],[908736,468624],[1392528,8432],[1450160,17312],[1482752,330272],[1813952,23776]],"tail":"dude4-28","offset":1384832,"bytes":1501712,"dir":1497232,"sha":"750da9ef2421cc1a84c7dad77666ae5b5a30f0fdce76d9764b8f53c6e99ec39e"},"40-48.pck":{"moves":[[55888,10021248],[11584192,8240912]],"tail":"dude4-29","offset":18262272,"bytes":18708260,"dir":18704144,"sha":"aef112e556afe7dcf64d0e3b51ca4f390bc3549edfdacbbb4921e96a2b5da754"},"test.pck":{"moves":[[112,1760],[1052080,2712752]],"tail":"dude4-31","offset":2714624,"bytes":3105496,"dir":3099712,"sha":"7ba27e4b99b4bb755c18cdc303dcace846fca992759bebc8ac1005d783a6e6f9"}};
-  async function applyDudePack(contents, patch) {
+  async function applyDudePack(contents, patch, keepBuffer = false) {
     const bytes = new Uint8Array(contents.buffer);
     let at = 112;
     for (const [pos,len] of patch.moves) {
@@ -1773,7 +1773,7 @@ window.tmFly=function(lang,sound){
     }
     if(at !== patch.bytes) throw Error('Incomplete v4 data');
     new DataView(bytes.buffer).setUint32(32,patch.dir,true);
-    const pack = at === bytes.length ? bytes : new Uint8Array(bytes.buffer.transferToFixedLength ? bytes.buffer.transferToFixedLength(at) : bytes.buffer.slice(0,at));
+    const pack = keepBuffer ? new Uint8Array(bytes.buffer,0,at) : at === bytes.length ? bytes : new Uint8Array(bytes.buffer.transferToFixedLength ? bytes.buffer.transferToFixedLength(at) : bytes.buffer.slice(0,at));
     await checkDigest(pack,patch.sha);
     return pack;
   }
@@ -1800,6 +1800,34 @@ window.tmFly=function(lang,sound){
     return checkDigest(out,'d74f1fc95e1b8d28006391da1812819fd3d4292920819191ab20a968d903e4fd').then(() => out);
   }
 
+  const thoughtPacks = {"boot.pck":[69626112,69695728,69950344,"25bb2dec2834dc6402bb600be41e9d755d37f460962fd7727cf231109491be8f",69880660,"699b5b912b85c7a870a635f26a8fe8d163fa4a85652f72fc98269ff50a50424e"],"06-10-2.pck":[713632,790048,801580,"60b9f4c514f7e415e9c9008ae6a080cd449a18ca152e8387e90dd592c93114fb",725164,"d74f1fc95e1b8d28006391da1812819fd3d4292920819191ab20a968d903e4fd"],"11-14.pck":[8065920,8069040,8071924,"47cb691691ec135489c00eafc52de8570f0142ce34f139dd4cb0e4aba2087777",8068804,"6b46110b22e4112ae2fce6715504283d1055586105483da7789635cf6f5fa294"],"shared-3-4.pck":[5126624,5149248,5153308,"ee7dbf5a07f754b72375fd5ecc47ab2612fcd73fc0b2f5ea594aeff4308d3d1b",5130684,"6d139fefa6a70e0cbaeb627ce40a1abb57adafe279c92da94376e919ab08a97b"],"15-20.pck":[17645744,17670592,17677164,"ee26183e9d8af306e397b5623006f79c0d4306472134b57a45357070d59c92aa",17652316,"4c6b6ac0a74ca84edac6cc3b86bd24a289319e886ea12ceb76be700fb64ff6e2"],"shared-5-9.pck":[9628000,9656976,9662968,"9a257a8e869a0ac92e9a3d3833ded3aad0fb1ca5c718c3a9ddd1e4d6ef0c7b78",9633992,"2b844eb36298b6200e9a28de2590b89c7ade6ed83a9ab1b3af56e6e0ab57a49f"],"26-30.pck":[24741840,24787968,24798088,"9827cb0bb2c133cd27bc2df585d6e6b93e0066e51c7383ccd9d6c98674169cde",24751960,"ca6ac9c438e0645e4b64285f254e7d46d335e77462eeee091745fd31a9a570c8"],"shared-7-8-10-2.pck":[1497232,1562432,1566912,"11960a7b91e68a6cd789a4b5926cd06a5e0785bdfc8081f1ffc27e3b1e84ab17",1501712,"750da9ef2421cc1a84c7dad77666ae5b5a30f0fdce76d9764b8f53c6e99ec39e"]};
+  let thoughtAssets;
+  function resetThoughtAssetsOnFailure(e) { thoughtAssets = undefined; throw e; }
+  async function applyDudeThoughts(contents, name) {
+    const [offset, dir, size, expected, beforeSize, beforeSHA] = thoughtPacks[name];
+    if (contents.length !== beforeSize) throw Error(phrase('checksum'));
+    await checkDigest(contents,beforeSHA);
+    thoughtAssets ||= (async () => {
+      const response = await fetch('assets/dude-thoughts-68711cc74042.json.gz');
+      if (!response.ok || !response.body) throw Error('Could not load Dude thoughts');
+      const data = new Uint8Array(await response.arrayBuffer());
+      await checkDigest(data,'68711cc7404248705427c0a164c07cdce9eb464214f20befa8f2f2e0930086d8');
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    })().catch(resetThoughtAssetsOnFailure);
+    const tail = embeddedGame.decode((await thoughtAssets)[name]);
+    if (tail.length !== size - offset) throw Error(phrase('checksum'));
+    let bytes;
+    if (contents.buffer.byteLength >= size) bytes = new Uint8Array(contents.buffer,0,size);
+    else {
+      bytes = new Uint8Array(size);
+      bytes.set(contents.subarray(0,offset));
+    }
+    bytes.set(tail,offset);
+    new DataView(bytes.buffer).setUint32(32,dir,true);
+    await checkDigest(bytes,expected);
+    return bytes.buffer.byteLength === size ? bytes : new Uint8Array(bytes.buffer.transferToFixedLength ? bytes.buffer.transferToFixedLength(size) : bytes.buffer.slice(0,size));
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -1812,9 +1840,10 @@ window.tmFly=function(lang,sound){
       let contents = await embeddedGame.unpack(pack.id, pack.chunks, pack.bytes, reserve);
       await checkDigest(contents, pack.sha256);
       if(patch)contents=await withMovieAndTaxi(contents,patch);
-      if(dude)contents=await applyDudePack(contents,dude);
+      if(dude)contents=await applyDudePack(contents,dude,Boolean(thoughtPacks[name]));
       if(name==='06-10-1.pck')contents=await withChairDream(contents);
       if(name==='06-10-2.pck')contents=await withChairAudio(contents);
+      if(thoughtPacks[name])contents=await applyDudeThoughts(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
