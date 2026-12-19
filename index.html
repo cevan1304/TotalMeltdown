@@ -1828,6 +1828,29 @@ window.tmFly=function(lang,sound){
     return bytes.buffer.byteLength === size ? bytes : new Uint8Array(bytes.buffer.transferToFixedLength ? bytes.buffer.transferToFixedLength(size) : bytes.buffer.slice(0,size));
   }
 
+
+  // Dr. Dreem English voice: synthesized with VoiceStudio 0.6.1 (OmniVoice by k2-fsa).
+  // Noncommercial model: https://huggingface.co/k2-fsa/OmniVoice
+  // CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+  const dreemVoice = {"offset":69696064,"directory":71010400,"beforeBytes":69950680,"afterBytes":71265016,"oldSHA":"2a56b8fc3ea4ebbefdb8965e80974208ab2e1cc9ff9a86f8bde6de1430e18c3f","newSHA":"0c7a2354440114309b05e25a050a3a01c31f35e25f9997e5e5719e7c7d1e2063","asset":"dreem-voice-aedfe1c4ba20.pcktail.gz","assetSHA":"aedfe1c4ba20488de6cf4738e942f340fac2f92a6a12f0f874693b0a4afd7300","ids":["TM0434","TM0435","TM0436","TM0437","TM0438","TM0439","TM0449","TM0450","TM0465","TM0478","TM0480","TM0643","TM0644","TM0647","TM0653","TM0769","TM0771","TM0773","TM0775","TM0799","TM1138","TM1144","TM1235","TM1247","TM1249","TM1251","TM1252","TM1293","TM1294","TM2156","TM2158","TM2257"]};
+  async function applyDreemAudio(contents) {
+    const p = dreemVoice;
+    if (contents.length !== p.beforeBytes) throw Error(phrase('checksum'));
+    await checkDigest(contents,p.oldSHA);
+    const result = await fetch('assets/' + p.asset);
+    if (!result.ok || !result.body) throw Error('Could not load Dr. Dreem voice');
+    const compressed = new Uint8Array(await result.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const decoded = await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    if (decoded.byteLength !== p.afterBytes - p.offset) throw Error(phrase('checksum'));
+    const bytes = new Uint8Array(p.afterBytes);
+    bytes.set(contents.subarray(0,p.offset));
+    bytes.set(new Uint8Array(decoded),p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.directory,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -1844,6 +1867,7 @@ window.tmFly=function(lang,sound){
       if(name==='06-10-1.pck')contents=await withChairDream(contents);
       if(name==='06-10-2.pck')contents=await withChairAudio(contents);
       if(thoughtPacks[name])contents=await applyDudeThoughts(contents,name);
+      if(name===streamManifest.boot)contents=await applyDreemAudio(contents);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
