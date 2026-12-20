@@ -1876,6 +1876,31 @@ window.tmFly=function(lang,sound){
     return output;
   }
 
+
+  // Standing Melissa turns her back in the deeper lane, then tracks Dude with her head.
+  const melissaFacingPacks = {"26-30.pck":{"offset":24832320,"dir":24835104,"before":24842520,"after":24845428,"oldSHA":"4250da50f064e18162f51a02f5b012cbf2f2d0a6fa8c035a59f7bd71b30e4029","newSHA":"5ce893ccb33acc9423632a6fd9647604baab285c0ee8484380bf8e25f5483a6c"},"shared-7-8-10-2.pck":{"offset":1570512,"dir":1579504,"before":1574992,"after":1584028,"oldSHA":"46e24523a7a7f79723c2dced7fefe63ee029e5e62d0e53e1d1423aa3f23eb08c","newSHA":"3b4fc5a33676466cabe213fa61800d7477325474c2f1cd17f218b29d6b2ced3c"},"shared-6-7-8-10.pck":{"offset":1647088,"dir":1971648,"before":1654508,"after":1979288,"oldSHA":"68890d4d1fe359f623eb168b034f512bf783248656af1341ed6655ddceaa4d4d","newSHA":"c14165b00ad293ac81e8a0d710e3d1facedd3e65ee419e980dff59005be6777d"}};
+  let melissaFacingAsset;
+  async function applyMelissaFacing(packed,name) {
+    const patch=melissaFacingPacks[name];
+    if(packed.length!==patch.before) throw Error(phrase('checksum'));
+    await checkDigest(packed,patch.oldSHA);
+    const all=await (melissaFacingAsset ||= (async () => {
+      const result=await fetch('assets/melissa-facing-7869e7de9be5.json.gz');
+      if(!result.ok) throw Error('Could not load Melissa facing assets');
+      const bytes=new Uint8Array(await result.arrayBuffer());
+      await checkDigest(bytes,'7869e7de9be568278009d4a90016765a795dbb9a5e0ca1214bd1c735630ee568');
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    })().catch(error=>{melissaFacingAsset=null;throw error;}));
+    const tail=embeddedGame.decode(all[name]);
+    if(tail.length!==patch.after-patch.offset) throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(patch.after);
+    bytes.set(packed.subarray(0,patch.offset));
+    bytes.set(tail,patch.offset);
+    new DataView(bytes.buffer).setUint32(32,patch.dir,true);
+    await checkDigest(bytes,patch.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -1894,6 +1919,7 @@ window.tmFly=function(lang,sound){
       if(thoughtPacks[name])contents=await applyDudeThoughts(contents,name);
       if(name===streamManifest.boot)contents=await applyDreemAudio(contents);
       if (reclinedDudePacks[name]) contents = await applyReclinedDude(contents,name);
+      if (melissaFacingPacks[name]) contents=await applyMelissaFacing(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
