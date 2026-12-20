@@ -1851,6 +1851,31 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
+
+  // Approved reclining Dude artwork for rooms 19 and 35. Other resources stay byte-identical.
+  const reclinedDudePacks = {"15-20.pck":{"offset":17670592,"dir":18844112,"before":17677164,"after":18850684,"oldSHA":"ee26183e9d8af306e397b5623006f79c0d4306472134b57a45357070d59c92aa","newSHA":"42524bdc449e8e67b3e9528d2f7b1aa0c30b033e584cced9b624b766106c51ea"},"shared-7-8-10-1.pck":{"offset":20793504,"dir":21279184,"before":20795088,"after":21280768,"oldSHA":"9013165f088b08ef7d30f60d380b4bf96187259b3e7580f1e362314f904cf596","newSHA":"4eb1b1d18b9da56f51e4be6f380d4d37d4dd13046743727b32c340ba4cce2e8e"},"shared-7-8-10-2.pck":{"offset":1562432,"dir":1570512,"before":1566912,"after":1574992,"oldSHA":"11960a7b91e68a6cd789a4b5926cd06a5e0785bdfc8081f1ffc27e3b1e84ab17","newSHA":"46e24523a7a7f79723c2dced7fefe63ee029e5e62d0e53e1d1423aa3f23eb08c"}};
+  let reclinedDudeAsset;
+  async function applyReclinedDude(packed, name) {
+    const patch = reclinedDudePacks[name];
+    if (packed.length !== patch.before) throw Error(phrase('checksum'));
+    await checkDigest(packed, patch.oldSHA);
+    const all = await (reclinedDudeAsset ||= (async () => {
+      const result = await fetch('assets/reclined-dude-v4-abb853a7b0a3.json.gz');
+      if (!result.ok) throw Error('Could not load the reclining artwork');
+      const compressed = new Uint8Array(await result.arrayBuffer());
+      await checkDigest(compressed,'abb853a7b0a3219d77d8168d66af6f6b90929c82815a544341a5b991b36c933e');
+      return new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    })().catch(error => { reclinedDudeAsset = null; throw error; }));
+    const tail = embeddedGame.decode(all[name]);
+    if (tail.length !== patch.after - patch.offset) throw Error(phrase('checksum'));
+    const output = new Uint8Array(patch.after);
+    output.set(packed.subarray(0, patch.offset));
+    output.set(tail, patch.offset);
+    new DataView(output.buffer).setUint32(32, patch.dir, true);
+    await checkDigest(output, patch.newSHA);
+    return output;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -1868,6 +1893,7 @@ window.tmFly=function(lang,sound){
       if(name==='06-10-2.pck')contents=await withChairAudio(contents);
       if(thoughtPacks[name])contents=await applyDudeThoughts(contents,name);
       if(name===streamManifest.boot)contents=await applyDreemAudio(contents);
+      if (reclinedDudePacks[name]) contents = await applyReclinedDude(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
