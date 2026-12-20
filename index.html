@@ -1545,7 +1545,7 @@ if (typeof window !== 'undefined') {
   }
 
 let tmMovie;
-const movieSize=16392672, partSize=3500000;
+const movieSize=14995191, partSize=3500000;
 const flightParts=Array(Math.ceil(movieSize/partSize)).fill(null);
 let flightLoaded=0;
 let flightProgress;
@@ -1555,7 +1555,7 @@ function prepareMovie(){
  tmMovie=(async()=>{
   for(let i=0;i<flightParts.length;i++){
    if(flightParts[i])continue;
-   const url='assets/flight-v9-night-v7-'+String(i).padStart(2,'0')+'.bin';
+   const url='assets/flight-v10-intro-60ce8106e98e-'+String(i).padStart(2,'0')+'.bin';
    for(let n=0;;n++){
     const controller=new AbortController();
     let timer;
