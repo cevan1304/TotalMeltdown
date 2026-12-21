@@ -1545,7 +1545,7 @@ if (typeof window !== 'undefined') {
   }
 
 let tmMovie;
-const movieSize=14995191, partSize=3500000;
+const movieSize=5839056, partSize=850000;
 const flightParts=Array(Math.ceil(movieSize/partSize)).fill(null);
 let flightLoaded=0;
 let flightProgress;
@@ -1555,7 +1555,7 @@ function prepareMovie(){
  tmMovie=(async()=>{
   for(let i=0;i<flightParts.length;i++){
    if(flightParts[i])continue;
-   const url='assets/flight-v10-intro-60ce8106e98e-'+String(i).padStart(2,'0')+'.bin';
+   const url='assets/flight-v11-window-601d76946dee-'+String(i).padStart(2,'0')+'.bin';
    for(let n=0;;n++){
     const controller=new AbortController();
     let timer;
@@ -1589,7 +1589,7 @@ function prepareMovie(){
  return tmMovie;
 }
   // Apply the title and save hooks only after all original chapter checks have passed.
-  const editions = {"boot": {"offset": 71010400, "dir": 71028976, "bytes": 71283712, "sha": "9e016f01ca026886b8ed01302df42a2a053e6fae660862f85692888f15c4bd1c", "asset": {"path": "editions-698caf15f5cf85-title.pck.gz", "sha": "698caf15f5cf856cf2a22d2fafaaec002b24fce3a33c4065d87d7baf5dc3f564", "size": 105086}}, "bytes": 6643252, "sha": "3a337a3751a9597c1f89b8ff8096f0d0290e88ac42c6caf22c836de0e662dc38", "parts": [{"path": "editions-f689f377c950ad-social.bin", "sha": "f689f377c950ad86ecf12e80e09823a72009adaa0e97138acb48e222079ebfb6", "size": 850000}, {"path": "editions-bc1af99cdb024e-social.bin", "sha": "bc1af99cdb024e0232693d461265ced43ba0841de4b48b4e6c6e34eb18521953", "size": 850000}, {"path": "editions-b11ce3b7ba381b-social.bin", "sha": "b11ce3b7ba381b8ecc5152038192eda421438c1fd66a461c8c7b440d61899fd2", "size": 850000}, {"path": "editions-fe0679ff69c94f-social.bin", "sha": "fe0679ff69c94f9698ffb213ef06bd0d71fc6dd8d33feabbdcd23f25cd11b57e", "size": 850000}, {"path": "editions-e47cb9c0d2f3a6-social.bin", "sha": "e47cb9c0d2f3a6b01c61797b49de5bb3f6636d472b5109e085b095f9e0e89e68", "size": 850000}, {"path": "editions-2d50eebe8150c9-social.bin", "sha": "2d50eebe8150c9124bde4de59892104cb61e9ec2cb9cc1b799c43f0b8f3cd8e4", "size": 850000}, {"path": "editions-e1b7c65a9184e0-social.bin", "sha": "e1b7c65a9184e056be6dc5142f6ee8254469f4f3f6d703a8ec2f0edb98a7286f", "size": 850000}, {"path": "editions-5356f5a50980a6-social.bin", "sha": "5356f5a50980a6693712ffe44048e332f8b7da82af1a7e52a5e1110615193916", "size": 693252}]};
+  const editions = {"boot": {"offset": 71010400, "dir": 71028976, "bytes": 71283712, "sha": "9e016f01ca026886b8ed01302df42a2a053e6fae660862f85692888f15c4bd1c", "asset": {"path": "editions-698caf15f5cf85-title.pck.gz", "sha": "698caf15f5cf856cf2a22d2fafaaec002b24fce3a33c4065d87d7baf5dc3f564", "size": 105086}}, "bytes": 6643252, "sha": "96729d078e31fbcd2efb50e98914cf9d3f00f7b6007b5d007b051b6bcb5f50e9", "parts": [{"path": "editions-f689f377c950ad-social.bin", "sha": "f689f377c950ad86ecf12e80e09823a72009adaa0e97138acb48e222079ebfb6", "size": 850000}, {"path": "editions-bc1af99cdb024e-social.bin", "sha": "bc1af99cdb024e0232693d461265ced43ba0841de4b48b4e6c6e34eb18521953", "size": 850000}, {"path": "editions-b11ce3b7ba381b-social.bin", "sha": "b11ce3b7ba381b8ecc5152038192eda421438c1fd66a461c8c7b440d61899fd2", "size": 850000}, {"path": "editions-fe0679ff69c94f-social.bin", "sha": "fe0679ff69c94f9698ffb213ef06bd0d71fc6dd8d33feabbdcd23f25cd11b57e", "size": 850000}, {"path": "editions-e47cb9c0d2f3a6-social.bin", "sha": "e47cb9c0d2f3a6b01c61797b49de5bb3f6636d472b5109e085b095f9e0e89e68", "size": 850000}, {"path": "editions-2d50eebe8150c9-social.bin", "sha": "2d50eebe8150c9124bde4de59892104cb61e9ec2cb9cc1b799c43f0b8f3cd8e4", "size": 850000}, {"path": "editions-e1237fd58aec41-social.bin", "sha": "e1237fd58aec41a6a988902de254cd98f57c401577a8d85e69a32ba4d3741867", "size": 850000}, {"path": "editions-d6dce2cfdf0148-social.bin", "sha": "d6dce2cfdf0148ad7f099cf0586e974c5e6dbbf01247bccd6f4b844a6515af66", "size": 693252}]};
   async function editionFile(asset) {
     const response=await fetch('assets/'+asset.path,{signal:AbortSignal.timeout(120000)});
     if(!response.ok) throw Error(asset.path+' HTTP '+response.status);
