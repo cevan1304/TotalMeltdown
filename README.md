@@ -2,14 +2,15 @@
 
 [Spustiť hru na GitHub Pages](https://cevan1304.github.io/TotalMeltdown/)
 
-Hra vyžaduje prehliadač s WebGL 2 a podporou DecompressionStream. Na mobile otoč zariadenie na šírku. Po výbere jazyka sa prehrá prelet mestom a začne sa scéna 01.
+Hra vyžaduje prehliadač s WebGL 2 a podporou DecompressionStream. Na mobile otoč zariadenie na šírku. Po výbere jazyka a intre si vyber Socializmus alebo Kapitalizmus. Obe verzie majú anglický dabing a od scény 25 pokračujú spoločne. Staršie pozície sa načítajú ako Kapitalizmus. Pozíciu z druhej verzie otvor z hlavného menu.
 
 ## Súbory hry
 
 - `index.html` obsahuje spúšťač, zoznam kapitol, kontrolné súčty a zvukové moduly.
 - `assets/data-wasm-*.bin` obsahuje Godot WebAssembly.
 - `assets/data-pack-*.bin` obsahujú komprimované balíky hry. Spúšťač skladá časti v poradí uvedenom v `index.html` a kontroluje ich po rozbalení. Niektoré dáta používa viac kapitol.
-- `assets/flight-v7-*.bin` obsahujú 14 častí videa s preletom. Načítavajú sa počas titulkov.
+- `assets/flight-v10-intro-*.bin` obsahujú 5 častí intra. Načítavajú sa počas titulkov.
+- `assets/editions-*` obsahujú výber verzie, úpravy spúšťania a ukladania a balík pre Socializmus. Časti `*-social.bin` sa načítajú iba pri výbere alebo obnovení tejto verzie.
 - Obal hry je dostupný na adresách `cover.webp` aj `assets/cover.webp` pre existujúce odkazy.
 
 ## Lokálny test a publikovanie

@@ -1588,8 +1588,100 @@ function prepareMovie(){
  })().catch(e=>{console.warn('Intro',e);tmMovie=null;return null});
  return tmMovie;
 }
+  // Apply the title and save hooks only after all original chapter checks have passed.
+  const editions = {"boot": {"offset": 71010400, "dir": 71028976, "bytes": 71283712, "sha": "9e016f01ca026886b8ed01302df42a2a053e6fae660862f85692888f15c4bd1c", "asset": {"path": "editions-698caf15f5cf85-title.pck.gz", "sha": "698caf15f5cf856cf2a22d2fafaaec002b24fce3a33c4065d87d7baf5dc3f564", "size": 105086}}, "bytes": 6643252, "sha": "3a337a3751a9597c1f89b8ff8096f0d0290e88ac42c6caf22c836de0e662dc38", "parts": [{"path": "editions-f689f377c950ad-social.bin", "sha": "f689f377c950ad86ecf12e80e09823a72009adaa0e97138acb48e222079ebfb6", "size": 850000}, {"path": "editions-bc1af99cdb024e-social.bin", "sha": "bc1af99cdb024e0232693d461265ced43ba0841de4b48b4e6c6e34eb18521953", "size": 850000}, {"path": "editions-b11ce3b7ba381b-social.bin", "sha": "b11ce3b7ba381b8ecc5152038192eda421438c1fd66a461c8c7b440d61899fd2", "size": 850000}, {"path": "editions-fe0679ff69c94f-social.bin", "sha": "fe0679ff69c94f9698ffb213ef06bd0d71fc6dd8d33feabbdcd23f25cd11b57e", "size": 850000}, {"path": "editions-e47cb9c0d2f3a6-social.bin", "sha": "e47cb9c0d2f3a6b01c61797b49de5bb3f6636d472b5109e085b095f9e0e89e68", "size": 850000}, {"path": "editions-2d50eebe8150c9-social.bin", "sha": "2d50eebe8150c9124bde4de59892104cb61e9ec2cb9cc1b799c43f0b8f3cd8e4", "size": 850000}, {"path": "editions-e1b7c65a9184e0-social.bin", "sha": "e1b7c65a9184e056be6dc5142f6ee8254469f4f3f6d703a8ec2f0edb98a7286f", "size": 850000}, {"path": "editions-5356f5a50980a6-social.bin", "sha": "5356f5a50980a6693712ffe44048e332f8b7da82af1a7e52a5e1110615193916", "size": 693252}]};
+  async function editionFile(asset) {
+    const response=await fetch('assets/'+asset.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok) throw Error(asset.path+' HTTP '+response.status);
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    if(bytes.length!==asset.size)throw Error(phrase('checksum'));
+    await checkDigest(bytes,asset.sha);
+    return bytes;
+  }
+  async function editionBoot(contents){
+    const patch=editions.boot;
+    const tail=await new Response(new Blob([await editionFile(patch.asset)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const out=new Uint8Array(patch.bytes);
+    out.set(contents.subarray(0,patch.offset));
+    out.set(new Uint8Array(tail),patch.offset);
+    new DataView(out.buffer).setUint32(32,patch.dir,true);
+    await checkDigest(out,patch.sha);
+    return out;
+  }
+  let socialJob;
+  async function stageSocial(progress){
+    if(window.tmSocialReady)return;
+    if(!socialJob) socialJob=(async()=>{
+      const dest=new Uint8Array(editions.bytes);
+      let offset=0;
+      for(const piece of editions.parts){
+        const bytes=await editionFile(piece);
+        dest.set(bytes,offset);
+        offset+=bytes.length;
+        progress(Math.floor(100*offset/dest.length));
+      }
+      await checkDigest(dest,editions.sha);
+      engine.copyToFS('/social.pck',dest.buffer);
+      window.tmSocialReady=true;
+    })().finally(()=>socialJob=null);
+    await socialJob;
+  }
+  window.tmRestoreSocial=async function(){
+    window.tmRestoring=true;
+    chapterRetry.hidden=true;
+    chapterPanel.hidden=false;
+    chapterProgress.hidden=false;
+    const loading=language==='en'?'Loading Socialism':'Načítavam Socializmus';
+    chapterStatus.textContent=loading+'…';
+    try{await stageSocial(n=>chapterStatus.textContent=loading+' '+n+' %')}
+    catch(e){console.error(e);alert(language==='en'?'Download failed. Please try loading again.':'Sťahovanie zlyhalo. Skús pozíciu načítať znova.')}
+    finally{chapterPanel.hidden=true;window.tmRestoring=false;canvas.focus()}
+  };
+  window.tmEditionFailed=()=>fail(new Error(phrase('checksum')));
+  function editionScreen(lang){
+    const frame=document.createElement('iframe');
+    frame.title='Vyber si verziu / Choose your version';
+    frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;background:#090b0f;border:0;z-index:5;visibility:hidden';
+    frame.srcdoc="<!doctype html><html lang=\"sk\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1,viewport-fit=cover\"><title>Total Meltdown · Výber verzie<\/title>\n<style>\n@font-face{font-family:B;src:url(assets/editions-53550669f93c07-type.ttf)}@font-face{font-family:M;src:url(assets/editions-7fa93d7daa5c2f-type.ttf)}\n*{box-sizing:border-box}body{margin:0;background:#05080c;color:#fff4df;min-height:100svh;display:grid;place-items:center;font-family:M,sans-serif;--u:min(1vw,1.77svh);isolation:isolate}\ncanvas,.sky,.world{position:fixed;inset:0;pointer-events:none;z-index:-3;width:100%;height:100%}.sky{background:radial-gradient(ellipse at 42% 38%,#6033279c,transparent 58%),linear-gradient(130deg,#0e0a0c,#0c131c 70%,#06090e)}.world{z-index:-1;overflow:hidden}.world:before{content:'';position:absolute;top:calc(50% - 11.6 * var(--u));left:-24%;height:120vw;width:148%;border-radius:50%;background:linear-gradient(180deg,#100e12c4,#080b11f5 15%,#070a0f 35%),url(assets/editions-2a3c554226f344-view.webp) center top/100% auto no-repeat;box-shadow:0 -1px 2px #ffd598,0 -3px 10px #e5703a,0 -10px 38px #dc591f80,0 -24px 80px #c449151c;transform:rotate(-5deg)}\nmain{font-size:var(--u);width:90em;text-align:center;padding:2em 0;position:relative}\nh1{font:normal 6.1em/.96 B;margin:0;letter-spacing:.045em;transform:skewX(-6deg);color:#fff3db;background:linear-gradient(#fff9e9 24%,#ffd4a2 60%,#db7942 98%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .045em 0 #703823) drop-shadow(0 3px 10px #000)}\nh2{display:flex;justify-content:center;align-items:center;gap:1.15em;font:normal 1.12em/1.3 M;margin:1.4em 0 2.45em;text-transform:uppercase;letter-spacing:.18em;text-shadow:0 2px 6px black}h2 i{color:#e49460}h2 span{color:#e1cfc1}h2:before,h2:after{content:'';height:1px;width:7em;background:linear-gradient(90deg,transparent,#e6a16c)}h2:after{transform:rotate(180deg)}\nsection{display:grid;grid-template-columns:repeat(2,1fr);gap:2.4em}\nbutton{color:inherit;cursor:pointer;font:inherit;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n.card{--a:#ff8966;--t:#481e1a;position:relative;border-radius:.65em;border:1px solid color-mix(in srgb,var(--a) 63%,#171318);background:#0d1016;overflow:hidden;box-shadow:0 1.4em 3em #000a;transition:.23s;outline:none}\n.card+button{--a:#78dafa;--t:#113647}\n.pic{aspect-ratio:16/9;display:block;overflow:hidden}.pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s}\n.cap{display:flex;align-items:center;height:8.1em;gap:1.55em;padding:0 2em;text-align:left;background:linear-gradient(107deg,var(--t),#101219 84%);border-top:1px solid var(--a);position:relative}\n.cap:before{content:'';position:absolute;top:-2px;left:2em;width:4.7em;height:3px;background:var(--a);box-shadow:0 0 1em var(--a)}\nsvg{width:4.6em;height:4.6em;color:var(--a);flex:none}\nb{display:block;font:normal 3.05em/1.08 B;letter-spacing:.035em;color:#fff7eb}\nsmall{display:block;font:normal 1.03em/1 M;letter-spacing:.25em;color:var(--a);margin-top:.55em}\n.arrow{margin-left:auto;width:2em;height:2em;transition:.2s}\n.card:is(:hover,:focus-visible){transform:translateY(-.45em);border-color:var(--a);box-shadow:0 0 0 1px var(--a),0 0 2.1em color-mix(in srgb,var(--a) 25%,transparent)}\n.card:is(:hover,:focus-visible) img{transform:scale(1.035)}.card:is(:hover,:focus-visible) .arrow{transform:translateX(.35em)}\ndialog{background:#050608;max-width:none;max-height:none;width:100vw;height:100svh;padding:0;margin:0;border:none;color:white;text-align:center}\ndialog img{width:100%;height:100%;object-fit:contain;display:block}dialog button{position:absolute;top:3%;left:2%;background:#090d12eb;padding:.8em 1.2em;border:1px solid #e6b78a;border-radius:6px;font-size:clamp(12px,1.25vw,22px)}\n@media(orientation:portrait){body{--u:1.86vw}main{width:47em}section{grid-template-columns:1fr}h2:before,h2:after{width:2em}h2{font-size:1.17em}.world:before{top:18%;height:250vh}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important}}\n<\/style>\n<div class=\"sky\"><\/div><canvas><\/canvas><div class=\"world\"><\/div>\n<main><h1>TOTAL MELTDOWN<\/h1><h2>Vyber si verziu <i>/<\/i> <span lang=\"en\">Choose your version<\/span><\/h2>\n<section>\n<button class=\"card\" data-id=\"socialism\"><span class=\"pic\"><img alt=\"\" src=\"assets/editions-4ba67a586802d0-view.webp\"><\/span><span class=\"cap\">\n<svg viewBox=\"0 0 80 80\" fill=\"currentColor\"><path d=\"M40 8L48 29 70 30 53 44 59 65 40 52 21 65 27 44 10 30 32 29Z\"/><\/svg>\n<span><b>SOCIALIZMUS<\/b><small lang=\"en\">SOCIALISM<\/small><\/span><svg class=\"arrow\" viewBox=\"0 0 28 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><path d=\"M8 3L19 14 8 25\"/><\/svg><\/span><\/button>\n<button class=\"card\" data-id=\"capitalism\"><span class=\"pic\"><img alt=\"\" src=\"assets/editions-7c1b7ff9118638-view.webp\"><\/span><span class=\"cap\">\n<svg viewBox=\"0 0 80 80\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.6\"><path d=\"M6 67H74M12 67V37L27 32V67M34 67V19L50 12V67M58 67V29L69 34V67M42 15V4M42 24V52M20 43V58M63 40V55\"/><\/svg>\n<span><b>KAPITALIZMUS<\/b><small lang=\"en\">CAPITALISM<\/small><\/span><svg class=\"arrow\" viewBox=\"0 0 28 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><path d=\"M8 3L19 14 8 25\"/><\/svg><\/span><\/button>\n<\/section><\/main>\n<script>\nconst cv=document.querySelector('canvas'),g=cv.getContext('2d');function stars(){cv.width=innerWidth;cv.height=innerHeight;let seed=817;const r=()=>((seed=seed*16807%2147483647)/2147483647);for(let i=0;i<innerWidth*innerHeight/1050;i++){g.fillStyle='rgba(254,240,210,'+(.14+r()*.65)+')';g.beginPath();g.arc(r()*innerWidth,r()*innerHeight,r()**3*1.14+.24,0,Math.PI*2);g.fill()}}stars();onresize=stars;\n<\/script><\/html><!--Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n-->\n<!--Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.-->";
+    document.body.append(frame);
+    return function choose(){
+      frame.style.visibility='visible';
+      frame.style.zIndex='7';
+      const doc=frame.contentDocument;
+      const buttons=[...doc.querySelectorAll('.card')];
+      const status=doc.createElement('div');
+      status.style.cssText='position:fixed;bottom:2.5%;left:0;width:100%;text-align:center;color:#ffddaf;font:clamp(12px,2.1vh,20px) M,sans-serif';
+      status.setAttribute('role','status');
+      doc.body.append(status);
+      frame.contentWindow.focus();
+      return new Promise(resolve=>{
+        let busy=false;
+        for(const button of buttons)button.onclick=async()=>{
+          if(busy)return;
+          busy=true;
+          const social=button.dataset.id==='socialism';
+          const loading=lang==='en'?'Loading':'Načítavam';
+          status.textContent=loading+'…';
+          try{
+            if(social) await stageSocial(n=>status.textContent=loading+' '+n+' %');
+            window.tmEdition=button.dataset.id;
+            resolve(frame);
+          }catch(e){
+            console.error(e);
+            busy=false;
+            status.textContent=lang==='en'?'Download failed. Select again to retry.':'Sťahovanie zlyhalo. Skús výber zopakovať.';
+          }
+        };
+        doc.onkeydown=e=>{
+          if(e.key==='ArrowLeft'||e.key==='ArrowRight')buttons[+(e.key==='ArrowRight')].focus();
+        };
+      });
+    };
+  }
+
 window.tmFly=function(lang,sound){
  if(window.tmFlying)return;
+ const showChoices=editionScreen(lang);
  const video=document.createElement('video'),resume=document.createElement('button'),label=document.createElement('div');
  const rotateLayer=document.querySelector('#rotate'),oldZ=rotateLayer.style.zIndex;
  let ended=false,watch,url='',mode='loading',last=0,stale=0,masterOff=false;
@@ -1628,13 +1720,15 @@ window.tmFly=function(lang,sound){
   video.pause();video.removeAttribute('src');video.load();
   URL.revokeObjectURL(url);url='';
  }
- video.onended=()=>{
+ video.onended=async()=>{
   if(ended||!video.ended||!video.currentTime)return;
-  ended=true;window.tmFlying=false;clearInterval(watch);resume.remove();label.remove();
+  ended=true;clearInterval(watch);resume.remove();label.remove();
   window.removeEventListener('resize',orient);document.removeEventListener('visibilitychange',orient);
+  const choice=await showChoices();
+  window.tmFlying=false;
   const reveal=()=>{if(window.tmReveal!==reveal)return;window.tmReveal=null;
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    video.remove();release();rotateLayer.style.zIndex=oldZ;canvas.focus();
+    choice.remove();video.remove();release();rotateLayer.style.zIndex=oldZ;canvas.focus();
    }));
   };
   window.tmReveal=reveal;setTimeout(reveal,6500);
@@ -1917,7 +2011,7 @@ window.tmFly=function(lang,sound){
       if(name==='06-10-1.pck')contents=await withChairDream(contents);
       if(name==='06-10-2.pck')contents=await withChairAudio(contents);
       if(thoughtPacks[name])contents=await applyDudeThoughts(contents,name);
-      if(name===streamManifest.boot)contents=await applyDreemAudio(contents);
+      if(name===streamManifest.boot)contents=await editionBoot(await applyDreemAudio(contents));
       if (reclinedDudePacks[name]) contents = await applyReclinedDude(contents,name);
       if (melissaFacingPacks[name]) contents=await applyMelissaFacing(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
