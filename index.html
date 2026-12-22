@@ -1621,7 +1621,8 @@ function prepareMovie(){
         progress(Math.floor(100*offset/dest.length));
       }
       await checkDigest(dest,editions.sha);
-      engine.copyToFS('/social.pck',dest.buffer);
+      const qualitySocial=await applyQualityPatch(dest,'social.pck');
+      engine.copyToFS('/social.pck',qualitySocial.buffer);
       window.tmSocialReady=true;
     })().finally(()=>socialJob=null);
     await socialJob;
@@ -2034,6 +2035,26 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
+  const qualityPatches = {"boot.pck":{"offset":71053504,"dir":71464784,"before":71308240,"bytes":71719712,"oldSHA":"94f567e354c3f85b163e0957cde2847866124c1fb547171bfd88385223e4d5e7","newSHA":"5a967e79d04d2b5614fc5e14c22745a01499805c977cb9dc048f565e430fa355","path":"quality-7c9f27aec252.pcktail.gz","assetSHA":"7c9f27aec252f8e6f03f4c28c68ed2cfa228d1e66e89f64ff540a13c987c1567"},"26-30.pck":{"offset":24835104,"dir":24839536,"before":24845428,"bytes":24849736,"oldSHA":"5ce893ccb33acc9423632a6fd9647604baab285c0ee8484380bf8e25f5483a6c","newSHA":"fb77feb51324d541dca03491493a33ad92db173c61396714a186139bcb0e3c2f","path":"quality-867be6916f42.pcktail.gz","assetSHA":"867be6916f4287ffe3ed2b7d0602cc9c144630e4edaaedf29df97536976bdea9"},"shared-7-8-10-2.pck":{"offset":1579504,"dir":1596816,"before":1584028,"bytes":1601368,"oldSHA":"3b4fc5a33676466cabe213fa61800d7477325474c2f1cd17f218b29d6b2ced3c","newSHA":"6e7788121b3d33139f7d4137c3610ebd892c3176780f7254151d2214bcd5901a","path":"quality-578bfec93348.pcktail.gz","assetSHA":"578bfec93348338e9127a71c98fbcceaa9531d68e55f40f3694c6f25320572d5"},"06-10-2.pck":{"offset":790048,"dir":790880,"before":801580,"bytes":802412,"oldSHA":"60b9f4c514f7e415e9c9008ae6a080cd449a18ca152e8387e90dd592c93114fb","newSHA":"3c1fad99d10e75d6f5b32f6caa7da0817588582deccb57777563da3c6b2a7c33","path":"quality-f0ac6dbba55b.pcktail.gz","assetSHA":"f0ac6dbba55b6f310ed75746bb09997e72e5c4d1b794d9841076b6b406da2024"},"shared-5-9.pck":{"offset":9656976,"dir":9661344,"before":9662968,"bytes":9667476,"oldSHA":"1646883e4d1f450c51da9b658b88a61dfa6f4ecbd91146bc6b4e77b9c15538ec","newSHA":"b6ecec954efc735a4b223aaba852f746cd10cdd5808587ec4d4f90ec1534e4aa","path":"quality-433e66e40dd9.pcktail.gz","assetSHA":"433e66e40dd96b689789aea4a67dab5fad4eb3d6a16ceed8ce4eccada6cd8180"},"social.pck":{"offset":7506816,"dir":7536784,"before":7521216,"bytes":7551264,"oldSHA":"05882c4aea1de896d1f59c759a4be836e5a9225a6cafa0ee8974def1ecac6043","newSHA":"1224759e08900b898e45d98ab7bb3483f5fa9dd2d2a395c7a32d70f5ad0642e9","path":"quality-e138954204bb.pcktail.gz","assetSHA":"e138954204bb6437f64c99a7fa9706cb39244964d4ce14035f141dffff515f3a"},"11-14.pck":{"offset":8069040,"dir":8071088,"before":8071924,"bytes":8074040,"oldSHA":"47cb691691ec135489c00eafc52de8570f0142ce34f139dd4cb0e4aba2087777","newSHA":"e67cb28c6bc15bb991991ced51ce6727fb65ab12d5085988f867f0b5cb13a1dd","path":"quality-8d8df853c4f0.pcktail.gz","assetSHA":"8d8df853c4f00fdc1d7b20422a82e6a9e1c1cb6f9a8dbd7aa25391748dbd3fa0"}};
+  async function applyQualityPatch(original,name) {
+    const p=qualityPatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load scene quality update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2055,6 +2076,7 @@ window.tmFly=function(lang,sound){
       if (reclinedDudePacks[name]) contents = await applyReclinedDude(contents,name);
       if (name==='15-20.pck') contents = await applySharedBar18(contents);
       if (melissaFacingPacks[name]) contents=await applyMelissaFacing(contents,name);
+      contents=await applyQualityPatch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
