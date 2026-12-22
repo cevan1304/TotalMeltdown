@@ -2055,6 +2055,26 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
+  const taxi21Patches = {"shared-5-9.pck":{"offset":9661344,"dir":12025552,"before":9667476,"bytes":12031744,"oldSHA":"b6ecec954efc735a4b223aaba852f746cd10cdd5808587ec4d4f90ec1534e4aa","newSHA":"3ca1da966e386cc7957513448ac68a353f6730db5951a6d3a1a4819e5c0d754d","path":"quality-43d1d5168cac.pcktail.gz","assetSHA":"43d1d5168cacf507f3b07a19e48299554d6f3a39ad60e57f3939757b429544f5"}};
+  async function applyTaxi21Patch(original,name) {
+    const p=taxi21Patches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load scene quality update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2077,6 +2097,7 @@ window.tmFly=function(lang,sound){
       if (name==='15-20.pck') contents = await applySharedBar18(contents);
       if (melissaFacingPacks[name]) contents=await applyMelissaFacing(contents,name);
       contents=await applyQualityPatch(contents,name);
+      contents=await applyTaxi21Patch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
