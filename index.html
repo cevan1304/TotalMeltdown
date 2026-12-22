@@ -2015,6 +2015,25 @@ window.tmFly=function(lang,sound){
     return output;
   }
 
+  const inventoryShadowPatch = {"offset":71046400,"dir":71053504,"before":71301136,"bytes":71308240,"oldSHA":"faa0d4c67175fdddbfc01ad3acef6c0507825a982be52dc6d4e930ba031e170d","newSHA":"94f567e354c3f85b163e0957cde2847866124c1fb547171bfd88385223e4d5e7","path":"inventory-shadows-dec4cc4e703d.pcktail.gz","assetSHA":"dec4cc4e703df46ee92d2a785ad105cbc17b8df665b0d3a8d1362c125abdb2be"};
+  async function applyInventoryShadowPatch(original) {
+    const p=inventoryShadowPatch;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load inventory and shadow update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2032,6 +2051,7 @@ window.tmFly=function(lang,sound){
       if(name==='06-10-2.pck')contents=await withChairAudio(contents);
       if(thoughtPacks[name])contents=await applyDudeThoughts(contents,name);
       if(name===streamManifest.boot)contents=await editionBoot(await applyDreemAudio(contents));
+      if(name===streamManifest.boot)contents=await applyInventoryShadowPatch(contents);
       if (reclinedDudePacks[name]) contents = await applyReclinedDude(contents,name);
       if (name==='15-20.pck') contents = await applySharedBar18(contents);
       if (melissaFacingPacks[name]) contents=await applyMelissaFacing(contents,name);
