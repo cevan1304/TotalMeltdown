@@ -2076,7 +2076,7 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
-  const tutorial01Patches = {"boot.pck":{"offset":71464784,"dir":72032608,"before":71719712,"bytes":72287980,"oldSHA":"5a967e79d04d2b5614fc5e14c22745a01499805c977cb9dc048f565e430fa355","newSHA":"59353db1d620ccaf9f0a9ccb59caedbafb56f19106bd67d03b682fa480b61c22","path":"quality-cc7a39dfe5c7.pcktail.gz","assetSHA":"cc7a39dfe5c7540acb1bec7427633ac0ca8dd007bf9bc26eb6c071db6071413b"},"social.pck":{"offset":7536784,"dir":7544608,"before":7551264,"bytes":7559088,"oldSHA":"1224759e08900b898e45d98ab7bb3483f5fa9dd2d2a395c7a32d70f5ad0642e9","newSHA":"9e5d8fe0208faa2eb29199808071af8a341fda1721e3ddaef8f5fea4a81f6c43","path":"quality-3ecfef270069.pcktail.gz","assetSHA":"3ecfef270069f357a96fe47d2f64646bee8d572e36095b195e44ab67b7112671"}};
+  const tutorial01Patches = {"boot.pck":{"offset":71464784,"dir":72032608,"before":71719712,"bytes":72287980,"oldSHA":"5a967e79d04d2b5614fc5e14c22745a01499805c977cb9dc048f565e430fa355","newSHA":"59353db1d620ccaf9f0a9ccb59caedbafb56f19106bd67d03b682fa480b61c22","path":"quality-cc7a39dfe5c7.pcktail.gz","assetSHA":"cc7a39dfe5c7540acb1bec7427633ac0ca8dd007bf9bc26eb6c071db6071413b"},"social.pck":{"offset":7536784,"dir":7594976,"before":7551264,"bytes":7609584,"oldSHA":"1224759e08900b898e45d98ab7bb3483f5fa9dd2d2a395c7a32d70f5ad0642e9","newSHA":"ab0437b9c43dcf2bfe19cfca404de64b94ef2096f4931cd14babb815734b09d4","path":"quality-aa97f3efac71.pcktail.gz","assetSHA":"aa97f3efac71baf93cc75780883f67aac816af2cd6aa6689126808f378a6a308"}};
   async function applyTutorial01Patch(original,name) {
     const p=tutorial01Patches[name];
     if(!p)return original;
