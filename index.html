@@ -2138,6 +2138,26 @@ window.tmFly=function(lang,sound){
     return out;
   }
 
+  const sellerVoicePatches = {"boot.pck":{"offset":89288960,"dir":89447744,"before":89545052,"bytes":89703836,"oldSHA":"e55065b665386524d060293a0cbac1f9afafb4e474ab5bd2aa9f29dbd7c84ec1","newSHA":"1e1e0793018e0e9cad11342c06e3ebab37927d4327bcb85070ea53ae17fa2b4f","path":"seller-voice-dcefa5c90630.pcktail.gz","assetSHA":"dcefa5c90630ee76ff67431912d533503bafcad53c37cd257f4b54e41e0682c4"}};
+  async function applySellerVoicePatch(original,name) {
+    const p=sellerVoicePatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load seller voice update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2164,6 +2184,7 @@ window.tmFly=function(lang,sound){
       contents=await applyTutorial01Patch(contents,name);
       contents=await applyBatch22Patch(contents,name);
       contents=await applyVoiceUpdate(contents,name);
+      contents=await applySellerVoicePatch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
