@@ -1623,7 +1623,7 @@ function prepareMovie(){
       await checkDigest(dest,editions.sha);
       const qualitySocial=await applyQualityPatch(dest,'social.pck');
       const tutorialSocial=await applyTutorial01Patch(qualitySocial,'social.pck');
-      const finalSocial=await applyBatch22Patch(tutorialSocial,'social.pck');
+      const finalSocial=await applyWalkGroundPatch(await applyBatch22Patch(tutorialSocial,'social.pck'),'social.pck');
       engine.copyToFS('/social.pck',finalSocial.buffer);
       window.tmSocialReady=true;
     })().finally(()=>socialJob=null);
@@ -2179,6 +2179,26 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
+  const walkGroundPatches = {"boot.pck":{"offset":89522192,"dir":89537584,"before":89778404,"bytes":89793852,"oldSHA":"ee34067ab5687f6b21adb8be6860739bf74cdc238fdc31bae381958abb021113","newSHA":"347a54472f13312dfc055fa2e29707193bc267ce8947eb1b5009146b5998602b","path":"walk-ground-d2bdf31d772b.pcktail.gz","assetSHA":"d2bdf31d772b3db7a98f20396573fe9ae905f137e9e87ccc90248b8623882981"},"social.pck":{"offset":8091776,"dir":8098432,"before":8107204,"bytes":8113860,"oldSHA":"9f3aa1183d379b3ccc2ef15e8ba3cb2a9a86d339de904e391530e8bf1658da9d","newSHA":"fc2d28a4009cf76a60c393ce5c525a09825c27315539ff60d81caa10cf1fd6a4","path":"walk-ground-f4bc7d8d51c5.pcktail.gz","assetSHA":"f4bc7d8d51c523840df11d811237a2cb9c3fec45fdc1418d299769140ac6fa5c"}};
+  async function applyWalkGroundPatch(original,name) {
+    const p=walkGroundPatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load walk grounding update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2207,6 +2227,7 @@ window.tmFly=function(lang,sound){
       contents=await applyVoiceUpdate(contents,name);
       contents=await applySellerVoicePatch(contents,name);
       contents=await applyComicBubblePatch(contents,name);
+      contents=await applyWalkGroundPatch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
