@@ -2132,6 +2132,7 @@ window.tmFly=function(lang,sound){
         const data=new Uint8Array(await response.arrayBuffer());
         if(data.length!==size)throw Error(phrase('checksum'));
         out.set(data,offset);
+        embeddedGame.onBootProgress?.();
       }));
     }
     await checkDigest(out,p.digest);
@@ -2146,6 +2147,26 @@ window.tmFly=function(lang,sound){
     await checkDigest(original,p.oldSHA);
     const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
     if(!response.ok)throw Error('Could not load seller voice update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
+  const comicBubblePatches = {"boot.pck":{"offset":89447744,"dir":89522192,"before":89703836,"bytes":89778404,"oldSHA":"1e1e0793018e0e9cad11342c06e3ebab37927d4327bcb85070ea53ae17fa2b4f","newSHA":"ee34067ab5687f6b21adb8be6860739bf74cdc238fdc31bae381958abb021113","path":"comic-bubbles-9af93deaf45c.pcktail.gz","assetSHA":"9af93deaf45c38b1ca1f0b63f48d461553a4bdf694a9c0968d4c732a5548e1ca"}};
+  async function applyComicBubblePatch(original,name) {
+    const p=comicBubblePatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load comic bubbles update');
     const compressed=new Uint8Array(await response.arrayBuffer());
     await checkDigest(compressed,p.assetSHA);
     const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -2185,6 +2206,7 @@ window.tmFly=function(lang,sound){
       contents=await applyBatch22Patch(contents,name);
       contents=await applyVoiceUpdate(contents,name);
       contents=await applySellerVoicePatch(contents,name);
+      contents=await applyComicBubblePatch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
