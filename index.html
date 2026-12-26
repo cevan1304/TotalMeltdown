@@ -2259,14 +2259,18 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
+  const dudeDialoguePatch = {"offset": 90767696, "dir": 92385184, "before": 91024856, "bytes": 92643052, "oldSHA": "a360e9aa6aed3c8e444fd13574d2eeea61de563b52166c6724433b7ac747a9b4", "newSHA": "1183c760574475d0df122e277992488293f152021ff9a3a6d4cf90e438c21615", "path": "dude-dialogue-4430c360167e23.pcktail.gz", "assetSHA": "4430c360167e23aa8c56003349d5757b71c0896809f2db42e9cd76c3ac4069ba"};
   const metroBoardPatches = {"boot.pck":{"offset":90766624,"dir":90767696,"before":91023784,"bytes":91024856,"oldSHA":"f8bfa60775752120ab8111e8c65ceb3df3908d78b0ce5c049b602281b404de1a","newSHA":"a360e9aa6aed3c8e444fd13574d2eeea61de563b52166c6724433b7ac747a9b4","path":"metro-board-019ee33b4bcf.pcktail.gz","assetSHA":"019ee33b4bcf9417f20aa5d12824e7a42feee2f9d43191c0240f967997b4a253"}};
   async function applyMetroBoardPatch(original,name) {
-    const p=metroBoardPatches[name];
+    return applyVerifiedTail(original,metroBoardPatches[name]);
+  }
+
+  async function applyVerifiedTail(original,p) {
     if(!p)return original;
     if(original.length!==p.before)throw Error(phrase('checksum'));
     await checkDigest(original,p.oldSHA);
     const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
-    if(!response.ok)throw Error('Could not load metro boarding update');
+    if(!response.ok)throw Error('Could not load '+p.path);
     const compressed=new Uint8Array(await response.arrayBuffer());
     await checkDigest(compressed,p.assetSHA);
     const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -2311,6 +2315,7 @@ window.tmFly=function(lang,sound){
       contents=await applyFiveMenuPatch(contents,name);
       contents=await applyRetroHudPatch(contents,name);
       contents=await applyMetroBoardPatch(contents,name);
+      if(name===streamManifest.boot)contents=await applyVerifiedTail(contents,dudeDialoguePatch);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
