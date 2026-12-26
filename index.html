@@ -2219,6 +2219,26 @@ window.tmFly=function(lang,sound){
     return bytes;
   }
 
+  const retroHudPatches = {"boot.pck":{"offset":90656832,"dir":90766624,"before":90913816,"bytes":91023784,"oldSHA":"580005659a0e41786fb6f1a9a1fb696b075f9b9c78964106e20ae67b5b4d3757","newSHA":"f8bfa60775752120ab8111e8c65ceb3df3908d78b0ce5c049b602281b404de1a","path":"retro-hud-ea020e7216a8.pcktail.gz","assetSHA":"ea020e7216a842016a67fc591f88e8fe5b516dbc04f03da1e133c3116429fb92"}};
+  async function applyRetroHudPatch(original,name) {
+    const p=retroHudPatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load retro HUD update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2249,6 +2269,7 @@ window.tmFly=function(lang,sound){
       contents=await applyComicBubblePatch(contents,name);
       contents=await applyWalkGroundPatch(contents,name);
       contents=await applyFiveMenuPatch(contents,name);
+      contents=await applyRetroHudPatch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
