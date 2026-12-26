@@ -1623,7 +1623,7 @@ function prepareMovie(){
       await checkDigest(dest,editions.sha);
       const qualitySocial=await applyQualityPatch(dest,'social.pck');
       const tutorialSocial=await applyTutorial01Patch(qualitySocial,'social.pck');
-      const finalSocial=await applyFiveMenuPatch(await applyWalkGroundPatch(await applyBatch22Patch(tutorialSocial,'social.pck'),'social.pck'),'social.pck');
+      const finalSocial=await applySocialHallwayPatch(await applyFiveMenuPatch(await applyWalkGroundPatch(await applyBatch22Patch(tutorialSocial,'social.pck'),'social.pck'),'social.pck'),'social.pck');
       engine.copyToFS('/social.pck',finalSocial.buffer);
       window.tmSocialReady=true;
     })().finally(()=>socialJob=null);
@@ -2227,6 +2227,26 @@ window.tmFly=function(lang,sound){
     await checkDigest(original,p.oldSHA);
     const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
     if(!response.ok)throw Error('Could not load retro HUD update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
+
+  const socialHallwayPatches = {"social.pck":{"offset":8105408,"dir":8186880,"before":8120836,"bytes":8202372,"oldSHA":"631b5682ad5b13a7071f1517e588aa4b18ef508407c95e1eb36175cc398c0ce3","newSHA":"14edb8e0b8457e9151a07b7a57a236afcea705e591e8eee7c0b2e89a2bc3a53f","path":"social-hallway-18e7a65fff5b.pcktail.gz","assetSHA":"18e7a65fff5b68b0d4b5034cd7e5e7da25df60b205a6397b9b4bedf0bd056f08"}};
+  async function applySocialHallwayPatch(original,name) {
+    const p=socialHallwayPatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load Socialism bedroom hallway update');
     const compressed=new Uint8Array(await response.arrayBuffer());
     await checkDigest(compressed,p.assetSHA);
     const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
