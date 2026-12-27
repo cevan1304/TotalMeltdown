@@ -33,6 +33,15 @@
   #intro-fullscreen { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right)); margin: 0; background: #1a0d09e0; }
   @media (orientation: landscape) { #rotate { display: none; } }
+  #tm-skip { position:fixed; z-index:8; bottom:max(14px,env(safe-area-inset-bottom));
+    right:max(16px,env(safe-area-inset-right)); height:clamp(44px,7.3vh,58px);
+    aspect-ratio:3.18; display:flex; align-items:center; justify-content:center;
+    padding:0; gap:.77em; margin:0; background:#060606ed; color:white;
+    font:600 clamp(16px,3vh,22px)/1 system-ui,sans-serif; letter-spacing:.28em;
+    border-radius:.55em; border:1px solid #ffffff50; box-shadow:0 2px 8px #0006; touch-action:manipulation; }
+  #tm-skip svg { width:1.04em; height:1em; fill:currentColor; }
+  #tm-skip:active { background:#bf1616; }
+  @media(orientation:portrait){ #tm-skip { display:none; } }
 </style>
 </head>
 <body>
@@ -59,6 +68,7 @@
     <button id="chapter-retry" type="button" hidden>Skúsiť znova</button>
   </div>
 </section>
+<button type="button" id="tm-skip" hidden>SKIP<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M1 1L18 11 1 21Z M19 1h4v20h-4Z"/></svg></button>
 <button id="intro-fullscreen" type="button" hidden>Celá obrazovka</button>
 
 
@@ -1634,8 +1644,10 @@ function prepareMovie(){
     frame.title='Vyber si verziu / Choose your version';
     frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;background:#090b0f;border:0;z-index:5;visibility:hidden';
     frame.srcdoc="<!doctype html><html lang=\"sk\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1,viewport-fit=cover\"><title>Total Meltdown · Výber verzie<\/title>\n<style>\n@font-face{font-family:B;src:url(assets/editions-53550669f93c07-type.ttf)}@font-face{font-family:M;src:url(assets/editions-7fa93d7daa5c2f-type.ttf)}\n*{box-sizing:border-box}body{margin:0;background:#05080c;color:#fff4df;min-height:100svh;display:grid;place-items:center;font-family:M,sans-serif;--u:min(1vw,1.77svh);isolation:isolate}\ncanvas,.sky,.world{position:fixed;inset:0;pointer-events:none;z-index:-3;width:100%;height:100%}.sky{background:radial-gradient(ellipse at 42% 38%,#6033279c,transparent 58%),linear-gradient(130deg,#0e0a0c,#0c131c 70%,#06090e)}.world{z-index:-1;overflow:hidden}.world:before{content:'';position:absolute;top:calc(50% - 11.6 * var(--u));left:-24%;height:120vw;width:148%;border-radius:50%;background:linear-gradient(180deg,#100e12c4,#080b11f5 15%,#070a0f 35%),url(assets/editions-2a3c554226f344-view.webp) center top/100% auto no-repeat;box-shadow:0 -1px 2px #ffd598,0 -3px 10px #e5703a,0 -10px 38px #dc591f80,0 -24px 80px #c449151c;transform:rotate(-5deg)}\nmain{font-size:var(--u);width:90em;text-align:center;padding:2em 0;position:relative}\nh1{font:normal 6.1em/.96 B;margin:0;letter-spacing:.045em;transform:skewX(-6deg);color:#fff3db;background:linear-gradient(#fff9e9 24%,#ffd4a2 60%,#db7942 98%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .045em 0 #703823) drop-shadow(0 3px 10px #000)}\nh2{display:flex;justify-content:center;align-items:center;gap:1.15em;font:normal 1.12em/1.3 M;margin:1.4em 0 2.45em;text-transform:uppercase;letter-spacing:.18em;text-shadow:0 2px 6px black}h2 i{color:#e49460}h2 span{color:#e1cfc1}h2:before,h2:after{content:'';height:1px;width:7em;background:linear-gradient(90deg,transparent,#e6a16c)}h2:after{transform:rotate(180deg)}\nsection{display:grid;grid-template-columns:repeat(2,1fr);gap:2.4em}\nbutton{color:inherit;cursor:pointer;font:inherit;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n.card{--a:#ff8966;--t:#481e1a;position:relative;border-radius:.65em;border:1px solid color-mix(in srgb,var(--a) 63%,#171318);background:#0d1016;overflow:hidden;box-shadow:0 1.4em 3em #000a;transition:.23s;outline:none}\n.card+button{--a:#78dafa;--t:#113647}\n.pic{aspect-ratio:16/9;display:block;overflow:hidden}.pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s}\n.cap{display:flex;align-items:center;height:8.1em;gap:1.55em;padding:0 2em;text-align:left;background:linear-gradient(107deg,var(--t),#101219 84%);border-top:1px solid var(--a);position:relative}\n.cap:before{content:'';position:absolute;top:-2px;left:2em;width:4.7em;height:3px;background:var(--a);box-shadow:0 0 1em var(--a)}\nsvg{width:4.6em;height:4.6em;color:var(--a);flex:none}\nb{display:block;font:normal 3.05em/1.08 B;letter-spacing:.035em;color:#fff7eb}\nsmall{display:block;font:normal 1.03em/1 M;letter-spacing:.25em;color:var(--a);margin-top:.55em}\n.arrow{margin-left:auto;width:2em;height:2em;transition:.2s}\n.card:is(:hover,:focus-visible){transform:translateY(-.45em);border-color:var(--a);box-shadow:0 0 0 1px var(--a),0 0 2.1em color-mix(in srgb,var(--a) 25%,transparent)}\n.card:is(:hover,:focus-visible) img{transform:scale(1.035)}.card:is(:hover,:focus-visible) .arrow{transform:translateX(.35em)}\ndialog{background:#050608;max-width:none;max-height:none;width:100vw;height:100svh;padding:0;margin:0;border:none;color:white;text-align:center}\ndialog img{width:100%;height:100%;object-fit:contain;display:block}dialog button{position:absolute;top:3%;left:2%;background:#090d12eb;padding:.8em 1.2em;border:1px solid #e6b78a;border-radius:6px;font-size:clamp(12px,1.25vw,22px)}\n@media(orientation:portrait){body{--u:1.86vw}main{width:47em}section{grid-template-columns:1fr}h2:before,h2:after{width:2em}h2{font-size:1.17em}.world:before{top:18%;height:250vh}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important}}\n<\/style>\n<div class=\"sky\"><\/div><canvas><\/canvas><div class=\"world\"><\/div>\n<main><h1>TOTAL MELTDOWN<\/h1><h2>Vyber si verziu <i>/<\/i> <span lang=\"en\">Choose your version<\/span><\/h2>\n<section>\n<button class=\"card\" data-id=\"socialism\"><span class=\"pic\"><img alt=\"\" src=\"assets/editions-4ba67a586802d0-view.webp\"><\/span><span class=\"cap\">\n<svg viewBox=\"0 0 80 80\" fill=\"currentColor\"><path d=\"M40 8L48 29 70 30 53 44 59 65 40 52 21 65 27 44 10 30 32 29Z\"/><\/svg>\n<span><b>SOCIALIZMUS<\/b><small lang=\"en\">SOCIALISM<\/small><\/span><svg class=\"arrow\" viewBox=\"0 0 28 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><path d=\"M8 3L19 14 8 25\"/><\/svg><\/span><\/button>\n<button class=\"card\" data-id=\"capitalism\"><span class=\"pic\"><img alt=\"\" src=\"assets/editions-7c1b7ff9118638-view.webp\"><\/span><span class=\"cap\">\n<svg viewBox=\"0 0 80 80\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.6\"><path d=\"M6 67H74M12 67V37L27 32V67M34 67V19L50 12V67M58 67V29L69 34V67M42 15V4M42 24V52M20 43V58M63 40V55\"/><\/svg>\n<span><b>KAPITALIZMUS<\/b><small lang=\"en\">CAPITALISM<\/small><\/span><svg class=\"arrow\" viewBox=\"0 0 28 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><path d=\"M8 3L19 14 8 25\"/><\/svg><\/span><\/button>\n<\/section><\/main>\n<script>\nconst cv=document.querySelector('canvas'),g=cv.getContext('2d');function stars(){cv.width=innerWidth;cv.height=innerHeight;let seed=817;const r=()=>((seed=seed*16807%2147483647)/2147483647);for(let i=0;i<innerWidth*innerHeight/1050;i++){g.fillStyle='rgba(254,240,210,'+(.14+r()*.65)+')';g.beginPath();g.arc(r()*innerWidth,r()*innerHeight,r()**3*1.14+.24,0,Math.PI*2);g.fill()}}stars();onresize=stars;\n<\/script><\/html><!--Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n-->\n<!--Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.-->";
+    const ready=new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
     document.body.append(frame);
-    return function choose(){
+    return async function choose(){
+      await ready;
       frame.style.visibility='visible';
       frame.style.zIndex='7';
       const doc=frame.contentDocument;
@@ -1670,7 +1682,43 @@ function prepareMovie(){
     };
   }
 
+  // Read only once per page. The first launch never unlocks the second skip mid-game.
+  let repeatLaunch, skipAction=null, skipScene='';
+  const skip=document.querySelector('#tm-skip');
+  function showSkip(scene,callback){
+    if(!repeatLaunch)return;
+    skipScene=scene;
+    skipAction=callback;
+    skip.hidden=false;
+  }
+  function hideSkip(scene){
+    if(scene!==skipScene)return;
+    skip.hidden=true;
+    skipAction=null;
+    skipScene='';
+  }
+  skip.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    const action=skipAction;
+    hideSkip(skipScene);
+    if(action)action();
+  });
+  window.tmTitleReady=(callback,playing)=>{
+    if(repeatLaunch===undefined){
+      repeatLaunch=false;
+      try{
+        const key='tm.progress.2026.'+location.pathname+'.';
+        repeatLaunch=localStorage.getItem(key+'started')==='1' ||
+          ['0','1','2'].some(slot=>Boolean(localStorage.getItem(key+slot)));
+        localStorage.setItem(key+'started','1');
+      }catch{ /* No persistent storage available. */ }
+    }
+    if(playing)showSkip('title',callback);
+  };
+  window.tmTitleDone=()=>hideSkip('title');
+
 window.tmFly=function(lang,sound){
+ window.tmTitleDone();
  if(window.tmFlying)return;
  const showChoices=editionScreen(lang);
  const video=document.createElement('video'),resume=document.createElement('button'),label=document.createElement('div');
@@ -1711,8 +1759,11 @@ window.tmFly=function(lang,sound){
   video.pause();video.removeAttribute('src');video.load();
   URL.revokeObjectURL(url);url='';
  }
- video.onended=async()=>{
-  if(ended||!video.ended||!video.currentTime)return;
+ video.onended=()=>{if(video.ended&&video.currentTime)finishDream()};
+ async function finishDream(){
+  if(ended)return;
+  hideSkip('dream');
+  video.pause();
   ended=true;clearInterval(watch);resume.remove();label.remove();
   window.removeEventListener('resize',orient);document.removeEventListener('visibilitychange',orient);
   const choice=await showChoices();
@@ -1730,11 +1781,13 @@ window.tmFly=function(lang,sound){
   flightProgress=()=>{label.textContent=(lang==='sk'?'Načítavam intro… ':'Loading intro… ')+Math.floor(flightLoaded*100/movieSize)+' %'};
   flightProgress();
   const blob=await prepareMovie();flightProgress=null;
+  if(ended)return;
   if(!blob){offer(true);return}
   tmMovie=null;url=URL.createObjectURL(blob);video.src=url;mode='playing';label.hidden=true;orient();
  }
  resume.onclick=()=>mode==='retry'?load():play();
  document.body.append(video,label,resume);
+ showSkip('dream',finishDream);
  window.addEventListener('resize',orient);document.addEventListener('visibilitychange',orient);
  load();
 };
@@ -1763,6 +1816,7 @@ window.tmFly=function(lang,sound){
       updateFullscreenButtons();
     },
     introEnded() {
+      window.tmTitleDone();
       showingIntro = false;
       updateFullscreenButtons();
     },
@@ -2057,6 +2111,33 @@ window.tmFly=function(lang,sound){
     return out;
   }
 
+  // Append the title controls, translations and save menu to the validated boot pack. Reuse unchanged bytes.
+  async function localizeStartup(bytes){
+    const plan=[[48826704,1145,224944,[208,104,67,3,0,0,0,0,131,7,0,0,0,0,0,0,232,8,251,92,25,76,133,64,9,212,49,161,123,5,52,86],[[472,0," if OS.has_feature(\"web\"):\n  skip_button.hide()\n  var browser=JavaScriptBridge.get_interface(\"window\")\n  skip_text_callback=JavaScriptBridge.create_callback(_request_skip_text)\n  browser.tmTitleReady(skip_text_callback,intro.visible and not get_node(\"Layout\").visible)\n  intro.visibility_changed.connect(_hide_intro_skip)\n  tree_exiting.connect(_clear_intro_skip)\n\nvar skip_text_callback:JavaScriptObject\nfunc _request_skip_text(_args:Array)->void:\n call_deferred(\"_skip_text_now\")\n\nfunc _skip_text_now()->void:\n if is_inside_tree() and intro.visible and not get_node(\"Layout\").visible and not flight_busy:\n  show_title()\n\nfunc _hide_intro_skip()->void:\n if not intro.visible:_clear_intro_skip()\n\nfunc _clear_intro_skip()->void:\n JavaScriptBridge.eval(\"window.tmTitleDone?.()\")\n"]]],[46634368,403786,220216,[96,112,67,3,0,0,0,0,132,42,6,0,0,0,0,0,168,15,44,244,66,233,72,59,55,201,97,63,207,167,57,214],[[4657,39,"\"Alley\": {\"sk\": \"Ulička\", \"en\": \"Alley\"}"],[10364,45,"\"Bedroom\": {\"sk\": \"Spálňa\", \"en\": \"Bedroom\"}"],[10567,45,"\"Journal\": {\"sk\": \"Zápisník\", \"en\": \"Journal\"}"],[10888,36,"\"Door\": {\"sk\": \"Dvere\", \"en\": \"Door\"}"],[10996,39,"\"Table\": {\"sk\": \"Stôl\", \"en\": \"Table\"}"],[15627,48,"\"Corridor\": {\"sk\": \"Chodba\", \"en\": \"Corridor\"}"],[15982,42,"\"Stairs\": {\"sk\": \"Schody\", \"en\": \"Stairs\"}"],[19634,51,"\"Metro to \": {\"sk\": \"Metro do \", \"en\": \"Metro to \"}"],[19687,57,"\"CITY CENTRE\": {\"sk\": \"CENTRA\", \"en\": \"CITY CENTRE\"}"],[30239,45,"\"Kitchen\": {\"sk\": \"Kuchyňa\", \"en\": \"Kitchen\"}"],[30545,36,"\"Pill\": {\"sk\": \"Tabletka\", \"en\": \"Pill\"}"],[30583,39,"\"Water\": {\"sk\": \"Voda\", \"en\": \"Water\"}"],[30686,42,"\"Drawer\": {\"sk\": \"Zásuvka\", \"en\": \"Drawer\"}"],[30808,42,"\"Coffee\": {\"sk\": \"Káva\", \"en\": \"Coffee\"}"],[31000,45,"\"Compass\": {\"sk\": \"Kompas\", \"en\": \"Compass\"}"],[31047,36,"\"Lock\": {\"sk\": \"Zámok\", \"en\": \"Lock\"}"],[31147,36,"\"Exit\": {\"sk\": \"Východ\", \"en\": \"Exit\"}"],[31483,42,"\"Fridge\": {\"sk\": \"Chladnička\", \"en\": \"Fridge\"}"],[31707,39,"\"Kiosk\": {\"sk\": \"Stánok\", \"en\": \"Kiosk\"}"],[39965,42,"\"Drinks\": {\"sk\": \"Nápoje\", \"en\": \"Drinks\"}"],[40112,45,"\"Machine\": {\"sk\": \"Automat\", \"en\": \"Machine\"}"],[40309,39,"\"Flyer\": {\"sk\": \"Leták\", \"en\": \"Flyer\"}"],[40350,36,"\"Gate\": {\"sk\": \"Brána\", \"en\": \"Gate\"}"],[43067,99,"\"Rusty Nutz · Employee %s\": {\"sk\": \"Rusty Nutz · Zamestnanec %s\", \"en\": \"Rusty Nutz · Employee %s\"}"],[53566,48,"\"Terminal\": {\"sk\": \"Terminál\", \"en\": \"Terminal\"}"],[53696,48,"\"Archives\": {\"sk\": \"Archív\", \"en\": \"Archives\"}"],[61766,42,"\"Doctor\": {\"sk\": \"Lekár\", \"en\": \"Doctor\"}"],[66341,51,"\"Reception\": {\"sk\": \"Recepcia\", \"en\": \"Reception\"}"],[76980,42,"\"Square\": {\"sk\": \"Námestie\", \"en\": \"Square\"}"],[77103,33,"\"Bin\": {\"sk\": \"Kôš\", \"en\": \"Bin\"}"],[77249,48,"\"Entrance\": {\"sk\": \"Vchod\", \"en\": \"Entrance\"}"],[79676,39,"\"Doors\": {\"sk\": \"Dvere\", \"en\": \"Doors\"}"],[151376,60,"\"23 · Gate 4\": {\"sk\": \"23 · Brána 4\", \"en\": \"23 · Gate 4\"}"],[403785,0,", \"Stánok ponúka noviny, lístky na metro, použitú elektroniku a pár zbytočností.\": {\"sk\": \"Stánok ponúka noviny, lístky na metro, použitú elektroniku a pár zbytočností.\", \"en\": \"The kiosk sells newspapers, metro tickets, used electronics and a few useless odds and ends.\"}"]]],[48803712,20889,224764,[240,154,73,3,0,0,0,0,146,80,0,0,0,0,0,0,115,178,232,80,142,181,177,154,107,159,128,31,61,116,202,234],[[1890,515," title.load_button.hide()\n if not GameState.gate_replay.is_empty():return\n var saves=make_btn(\"Pozície\" if sk() else \"Saves\",open_panel.bind(true),150)\n saves.size_flags_horizontal=Control.SIZE_SHRINK_CENTER\n title.get_node(\"Layout\").add_child(saves)\n"]]]];
+    const directory=54749504;
+    const out=new Uint8Array(bytes.buffer);
+    const next=directory+426688;
+    out.copyWithin(next,directory,bytes.length);
+    out.fill(0,directory,next);
+    new DataView(out.buffer).setUint32(32,next,true);
+    let at=directory;
+    for(const [start,length,entry,record,ops] of plan){
+      let prev=0;
+      for(const [i,n,text] of ops){
+        out.set(bytes.subarray(start+prev,start+i),at);
+        at+=i-prev;
+        const part=new TextEncoder().encode(text);
+        out.set(part,at);at+=part.length;prev=i+n;
+      }
+      out.set(bytes.subarray(start+prev,start+length),at);
+      at=Math.ceil((at+length-prev)/16)*16;
+      out.set(record,next+entry);
+    }
+    if(at!==next)throw Error(phrase('checksum'));
+    await checkDigest(out,'b54996c57565b618cf4c84e4ca68168d75efb4d5bde19948a0ea72d26663c9a4');
+    return out;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2064,7 +2145,7 @@ window.tmFly=function(lang,sound){
       const pack = streamManifest.packs[name];
       if (!pack) throw new Error(phrase('packIndex'));
       const dude = dudePatches[name];
-      const reserve = Math.max((dude?.bytes || 0) - pack.bytes, name==='06-10-2.pck' ? 672 : 0);
+      const reserve = name===streamManifest.boot?426688:Math.max((dude?.bytes || 0) - pack.bytes, name==='06-10-2.pck' ? 672 : 0);
       let contents = await embeddedGame.unpack(pack.id, pack.chunks, pack.bytes, reserve);
       await checkDigest(contents, pack.sha256);
       if(dude)contents=await applyDudePack(contents,dude,Boolean(thoughtPacks[name]));
@@ -2078,7 +2159,7 @@ window.tmFly=function(lang,sound){
       contents=await applyTaxi21Patch(contents,name);
       contents=await applyBatch22Patch(contents,name);
       contents=await applyVoiceUpdate(contents,name);
-      if(name===streamManifest.boot)await engineReady;
+      if(name===streamManifest.boot){contents=await localizeStartup(contents);await engineReady;}
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
