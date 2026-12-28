@@ -1620,13 +1620,18 @@ if (typeof window !== 'undefined') {
       language === 'en' ?
       ['Play without Safari bars','In Safari, tap Share','Choose Add to Home Screen.', 'Turn on Open as Web App if available, then tap Add.', 'Launch Total Meltdown from the Home Screen.', 'Close','The game is already running without Safari bars.'] :
       ['Hra bez líšt Safari','V Safari klepni na Zdieľať','Vyber Pridať na plochu.', 'Ak sa zobrazí možnosť Otvoriť ako webovú apku, zapni ju. Klepni na Pridať.', 'Spusti Total Meltdown z plochy.', 'Zavrieť','Hra už beží bez líšt Safari.'];
+    const notice = window.tmCzech ?
+      'Na plochu se přidá jen zástupce hry. Celá hra se při tom nestáhne.' :
+      language === 'en' ?
+      'This only adds a shortcut to your Home Screen. It won’t download the full game.' :
+      'Na plochu sa pridá iba zástupca hry. Celá hra sa pri tom nestiahne.';
     const box = document.createElement('dialog');
     const app = standalone();
-    if (!box.showModal) return alert(app ? words[6] : words.slice(0,5).join('\n'));
+    if (!box.showModal) return alert(app ? words[6] : [words[0],notice,...words.slice(1,5)].join('\n'));
     box.id='tm-guide';
     box.setAttribute('aria-labelledby','tm-guide-heading');
     box.innerHTML='<h2 id="tm-guide-heading">'+words[0]+'</h2>'+
-      (app ? '<p>'+words[6]+'</p>' : '<ol><li>'+words[1]+
+      (app ? '<p>'+words[6]+'</p>' : '<p style="margin:8px 0;color:#ffdaaa">'+notice+'</p><ol><li>'+words[1]+
       '<svg aria-hidden="true" width="21" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9H4V22H20V9H16 M12 15V2 M7 7L12 2L17 7"/></svg></li><li>'+
       words.slice(2,5).join('</li><li>')+'</li></ol>')+'<button type="button">'+words[5]+'</button>';
     document.body.append(box);
