@@ -2290,6 +2290,25 @@ window.tmFly=function(lang,sound){
     await checkDigest(out,'79f252355ec8a4058aeb8a5be7eef205523a09357be1745a437dd05576432747');
     return out;
   }
+  const gesture31Patch = {"path":"gesture31-3cfb1d54f8e8e44a.pcktail.gz","offset":1519856,"dir":1970272,"bytes":1976300,"before":1524408,"oldSHA":"aa69dfa38367db1cf2aa80e737d5a596efb853640c147923f44fedc289bb14d7","assetSHA":"3cfb1d54f8e8e44ae35412cffe910833b651b30ec74de22b6aee6f3618663843","newSHA":"58aa4a9f7fa61332018ad506eb6a8831ba992f5436375a0104a792bf60e14315"};
+  async function applyGesture31Patch(original,name) {
+    if(name!=='shared-7-8-10-2.pck')return original;
+    const p=gesture31Patch;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load scene 31 gestures');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const bytes=new Uint8Array(p.bytes);
+    bytes.set(original.subarray(0,p.offset));
+    bytes.set(tail,p.offset);
+    new DataView(bytes.buffer).setUint32(32,p.dir,true);
+    await checkDigest(bytes,p.newSHA);
+    return bytes;
+  }
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2311,6 +2330,7 @@ window.tmFly=function(lang,sound){
       contents=await applyTaxi21Patch(contents,name);
       contents=await applyBatch22Patch(contents,name);
       contents=await applyVoiceUpdate(contents,name);
+      contents=await applyGesture31Patch(contents,name);
       if(name===streamManifest.boot){contents=await addCzech(await localizeStartup(contents));await engineReady;}
       else if(name==='social.pck')contents=await localizeStartup(contents,true);
       engine.copyToFS('/' + name, contents.buffer);
