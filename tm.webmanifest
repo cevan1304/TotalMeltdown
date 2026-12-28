@@ -1,0 +1,14 @@
+{
+  "name": "Total Meltdown",
+  "short_name": "Total Meltdown",
+  "display": "standalone",
+  "background_color": "#100806",
+  "theme_color": "#100806",
+  "icons": [
+    {
+      "src": "tm-apple.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
