@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -64,27 +64,27 @@
 <main id="entry">
   <section class="panel">
     <h1>Total Meltdown</h1>
-    <p id="status" role="status">Načítavam hru…</p>
-    <progress id="progress" max="100" value="0" aria-label="Načítavanie hry"></progress>
-    <button id="play-intro" type="button" hidden>Spustiť intro</button>
-    <button id="retry" type="button" hidden>Načítať znova</button>
+    <p id="status" role="status">Loading the game…</p>
+    <progress id="progress" max="100" value="0" aria-label="Loading the game"></progress>
+    <button id="play-intro" type="button" hidden>Play intro</button>
+    <button id="retry" type="button" hidden>Reload</button>
   </section>
 </main>
 <section id="rotate" aria-labelledby="rotate-message">
   <div class="panel">
-    <h2 id="rotate-message">Otoč mobil na šírku</h2>
-    <button id="rotate-fullscreen" type="button" hidden>Celá obrazovka</button>
+    <h2 id="rotate-message">Turn your phone sideways</h2>
+    <button id="rotate-fullscreen" type="button" hidden>Fullscreen</button>
   </div>
 </section>
 <section id="chapter-loading" aria-label="Total Meltdown" hidden>
   <div class="panel">
     <p id="chapter-status" role="status"></p>
-    <progress id="chapter-progress" aria-label="Načítavanie kapitoly"></progress>
-    <button id="chapter-retry" type="button" hidden>Skúsiť znova</button>
+    <progress id="chapter-progress" aria-label="Loading part"></progress>
+    <button id="chapter-retry" type="button" hidden>Retry</button>
   </div>
 </section>
 <button type="button" id="tm-skip" hidden>SKIP<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M1 1L18 11 1 21Z M19 1h4v20h-4Z"/></svg></button>
-<button id="intro-fullscreen" type="button" hidden>Celá obrazovka</button>
+<button id="intro-fullscreen" type="button" hidden>Fullscreen</button>
 
 
 
@@ -1558,9 +1558,11 @@ if (typeof window !== 'undefined') {
   window.tmCzech=false;
   try{window.tmCzech=localStorage.getItem('tm-czech')==='1'}catch{}
   window.tmSetCs=on=>{window.tmCzech=on;try{localStorage.setItem('tm-czech',on?'1':'0')}catch{}updateLanguage()};
-  let language = 'sk';
+  let language = 'en';
   try {
-    if (localStorage.getItem('total-meltdown-language') === 'en') language = 'en';
+    const savedLanguage = localStorage.getItem('total-meltdown-language');
+    if (savedLanguage === 'sk' || savedLanguage === 'en') language = savedLanguage;
+    else if (window.tmCzech) language = 'sk';
   } catch {
     // Storage can be disabled. The game language still works for this session.
   }
