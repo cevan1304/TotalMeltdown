@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100806">
 <title>Total Meltdown</title>
-<link rel="icon" href="data:,">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Total Meltdown">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="tm-apple.png">
+<link rel="manifest" href="tm.webmanifest">
+<style>
+#tm-guide{background:#21130f;color:#ffe9d9;border:1px solid #ec8c48;border-radius:16px;width:min(92vw,510px);max-height:88vh;max-height:88dvh;overflow:auto;padding:16px 21px;font:15px/1.35 system-ui;text-align:left}
+#tm-guide::backdrop{background:#080401ce}
+#tm-guide h2{color:#ffb364;font-size:19px;margin:0}
+#tm-guide ol{padding-left:24px;margin:12px 0}
+#tm-guide li{margin:6px 0}
+#tm-guide li::marker{font-weight:bold;color:#ff994b}
+#tm-guide svg{vertical-align:middle;margin-left:6px;color:#ffb364}
+#tm-guide button{display:block;margin:auto;min-width:120px;padding:8px 18px;font:bold 16px system-ui;background:#ffb364;color:#281307;border:0;border-radius:8px}
+</style>
 <style>
   :root { color-scheme: dark; font-family: system-ui,sans-serif; color: #ffe8d9; background: #100806; }
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1584,20 +1599,54 @@ if (typeof window !== 'undefined') {
   const chapterProgress = document.querySelector('#chapter-progress');
   const chapterRetry = document.querySelector('#chapter-retry');
 
+  const iosDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const rootScreen = document.documentElement;
+  function screenRequest() {
+    if (document.fullscreenEnabled !== false && rootScreen.requestFullscreen) return rootScreen.requestFullscreen;
+    if (document.webkitFullscreenEnabled !== false) return rootScreen.webkitRequestFullscreen;
+  }
   function updateFullscreenButtons() {
-    const available = document.fullscreenEnabled && !document.fullscreenElement;
+    const available = !fullElement() && !(iosDevice && standalone()) && (iosDevice || !!screenRequest());
     rotateFullscreen.hidden = !available;
     introFullscreen.hidden = !available || !showingIntro || portrait.matches;
   }
-
-  async function fullscreen() {
+  function showScreenHelp() {
+    if (document.getElementById('tm-guide')) return;
+    const words = window.tmCzech ?
+      ['Hra bez lišt Safari','V Safari klepni na Sdílet', 'Vyber Přidat na plochu.', 'Pokud se zobrazí volba Otevřít jako webovou aplikaci, zapni ji. Klepni na Přidat.', 'Spusť Total Meltdown z plochy.', 'Zavřít','Hra už běží bez lišt Safari.'] :
+      language === 'en' ?
+      ['Play without Safari bars','In Safari, tap Share','Choose Add to Home Screen.', 'Turn on Open as Web App if available, then tap Add.', 'Launch Total Meltdown from the Home Screen.', 'Close','The game is already running without Safari bars.'] :
+      ['Hra bez líšt Safari','V Safari klepni na Zdieľať','Vyber Pridať na plochu.', 'Ak sa zobrazí možnosť Otvoriť ako webovú apku, zapni ju. Klepni na Pridať.', 'Spusti Total Meltdown z plochy.', 'Zavrieť','Hra už beží bez líšt Safari.'];
+    const box = document.createElement('dialog');
+    const app = standalone();
+    if (!box.showModal) return alert(app ? words[6] : words.slice(0,5).join('\n'));
+    box.id='tm-guide';
+    box.setAttribute('aria-labelledby','tm-guide-heading');
+    box.innerHTML='<h2 id="tm-guide-heading">'+words[0]+'</h2>'+
+      (app ? '<p>'+words[6]+'</p>' : '<ol><li>'+words[1]+
+      '<svg aria-hidden="true" width="21" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9H4V22H20V9H16 M12 15V2 M7 7L12 2L17 7"/></svg></li><li>'+
+      words.slice(2,5).join('</li><li>')+'</li></ol>')+'<button type="button">'+words[5]+'</button>';
+    document.body.append(box);
+    box.querySelector('button').onclick=()=>box.close();
+    box.onclose=()=>{box.remove();updateOrientation()};
+    box.showModal();
+    pauseGame?.(true);
+  }
+  async function fullscreen(manual=true) {
     try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+      if (fullElement()) return;
+      const request = screenRequest();
+      if (iosDevice && (standalone() || !request)) {
+        if (manual) showScreenHelp();
+        return;
+      }
+      if (request) await request.call(rootScreen);
     } catch {
-      // A regular browser tab still fills its visible area if fullscreen is denied.
-    } finally {
-      updateFullscreenButtons();
-    }
+      if (manual && iosDevice) showScreenHelp();
+    } finally { updateFullscreenButtons(); }
   }
 
   function updateOrientation() {
@@ -1606,6 +1655,7 @@ if (typeof window !== 'undefined') {
     canvas.inert = portrait.matches || Boolean(foreground);
     pauseGame?.(portrait.matches || Boolean(foreground));
     updateFullscreenButtons();
+    if (document.getElementById('tm-guide')) { pauseGame?.(true); return; }
     if (!canvas.inert && phase === 'playing') canvas.focus();
   }
 
@@ -1849,8 +1899,9 @@ window.tmFly=function(lang,sound){
       updateLanguage();
     },
     toggleFullscreen() {
-      if (document.fullscreenElement) {
-        return document.exitFullscreen().catch(() => {});
+      if (fullElement()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        return Promise.resolve().then(()=>exit?.call(document)).catch(()=>{});
       }
       return fullscreen();
     },
@@ -2366,7 +2417,7 @@ window.tmFly=function(lang,sound){
   async function launch() {
     if (phase !== 'ready' || portrait.matches) return;
     phase = 'starting';
-    void fullscreen();
+    void fullscreen(false);
     playIntro.hidden = true;
     status.hidden = false;
     status.textContent = phrase('starting');
@@ -2386,11 +2437,12 @@ window.tmFly=function(lang,sound){
   }
 
   portrait.addEventListener('change', updateOrientation);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
   document.addEventListener('fullscreenchange', updateFullscreenButtons);
   rotateFullscreen.addEventListener('click', fullscreen);
   introFullscreen.addEventListener('click', async () => {
     await fullscreen();
-    canvas.focus();
+    if (!document.getElementById('tm-guide')) canvas.focus();
   });
   playIntro.addEventListener('click', launch);
   chapterRetry.addEventListener('click', runChapterDownload);
