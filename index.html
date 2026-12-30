@@ -2353,12 +2353,48 @@ window.tmFly=function(lang,sound){
     await checkDigest(out,patch.newSHA);
     return out;
   }
+  // Capitalism backgrounds and station actors. Directory offsets are for the
+  // final packs, after localization, clinic and Honey changes. Socialism mounts
+  // its own boot art. Late social chapters keep their original bytes.
+  const sceneUpdates = {"boot.pck":{"file":"scenes-boot-8c75695be8d6.bin","sha":"8c75695be8d6fa62cfc48006e8a039839d599683810f9b0c9632fc2650201893","before":"e683a9c81ac576049490981d66d965efb855730d5783362e339eb7ba06abc87c","after":"0ded94a31a3f51f8a53e270a8a2facc75c7a3e4b1133cfca2eb29992ec7c3e8e","at":55927856,"shift":120016,"add":112,"writes":[[55927856,36997,0],[55964864,1482,56149780],[55966352,15204,56151752],[48166592,976,56149368],[55981568,66298,0],[31518288,310348,55990132],[30529904,169454,55990028],[21262560,290518,55978336],[5193632,290518,55970464],[34735744,357118,55992788]]},"11-14.pck":{"file":"scenes-11-14-85847a25b62e.bin","sha":"85847a25b62e78e9b107659ca4e01d705d7d22b300f325197fae62015e49474d","before":"e67cb28c6bc15bb991991ced51ce6727fb65ab12d5085988f867f0b5cb13a1dd","after":"a4fdd515d57148bc92e85e9c2acbb13bc34992a8225310a3bf84414aad9343df","at":8071088,"shift":0,"add":0,"writes":[[8069040,1806,8074004],[9952,257818,8071796]]},"shared-3-4.pck":{"file":"scenes-shared-3-4-0c0449885568.bin","sha":"0c0449885568b2b568ddec5ea30efc9ec80b97ac5d19a1ec0ede4220a07f2ad6","before":"edae462353b2a2b56319af2acdd57d581e2c566d38513fb33264470b2b519fe8","after":"ac7c1c7fa065d7387f92c7fd335d02cbaba7187885d18550b46dcabc26b0ff02","at":5151968,"shift":273456,"add":56,"writes":[[5151008,540,5156064],[5151968,273444,0],[3606416,153294,5153960],[53376,179888,5152276]]}};
+  async function applySceneUpdate(src, spec, request) {
+    const response = await request;
+    if (!response.ok) throw Error(phrase('checksum'));
+    const bytes = await response.arrayBuffer();
+    await checkDigest(bytes, spec.sha);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const payload = new Uint8Array(await new Response(stream).arrayBuffer());
+    const {at,shift,add,writes} = spec;
+    const out = new Uint8Array(src.length+shift+add);
+    out.set(src.subarray(0,at));
+    out.set(src.subarray(at),at+shift);
+    const header = new DataView(out.buffer);
+    if (header.getUint32(32,true)!==at) throw Error(phrase('checksum'));
+    header.setUint32(32,at+shift,true);
+    let pos=0, count=header.getUint32(at+shift,true);
+    for(const [offset,length,record] of writes){
+      out.set(payload.subarray(pos,pos+length),offset);
+      pos+=length;
+      if(record){
+        out.set(payload.subarray(pos,pos+32),record+shift);
+        pos+=32;
+      } else count++;
+    }
+    if(payload.length-pos!==add) throw Error(phrase('checksum'));
+    out.set(payload.subarray(pos),src.length+shift);
+    header.setUint32(at+shift,count,true);
+    await checkDigest(out,spec.after);
+    return out;
+  }
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
     const job = (async () => {
       const pack = streamManifest.packs[name];
       if (!pack) throw new Error(phrase('packIndex'));
+      const sceneSpec=(name===streamManifest.boot || (window.tmEdition!=='socialism' && !downloadedPacks.has('social.pck'))) && sceneUpdates[name];
+      const sceneRequest=sceneSpec && fetch('assets/'+sceneSpec.file,{signal:AbortSignal.timeout(120000)});
+      if(sceneRequest) sceneRequest.catch(()=>{});
       const dude = dudePatches[name];
       const reserve = name===streamManifest.boot?775824:name==='social.pck'?37792:Math.max((dude?.bytes || 0) - pack.bytes, name==='06-10-2.pck' ? 672 : 0);
       let contents = await embeddedGame.unpack(pack.id, pack.chunks, pack.bytes, reserve);
@@ -2395,6 +2431,7 @@ window.tmFly=function(lang,sound){
           contents = resized;
         }
       }
+      if (sceneSpec) contents=await applySceneUpdate(contents,sceneSpec,sceneRequest);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
