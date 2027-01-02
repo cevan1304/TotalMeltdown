@@ -2408,6 +2408,27 @@ window.tmFly=function(lang,sound){
     return output;
   }
 
+
+  // Socialism 03 only: authentic B-5 leaf and clearer Seymour; all existing mechanics retained.
+  const social03DoorPatch = {"offset":1819184,"dir":1871536,"before":1830220,"bytes":1882788,"oldSHA":"b9d100682d293c510f1f191b94100ebb6db0b408e9996c11fab084ab56d551c0","newSHA":"31231d8316f5cea0692a5ccd808852c432aa4bdd9f35f8605073ccbf316c0be1","assetSHA":"73c12314bf15694357c05315194f3436c31f7e2ddc5ec985468dd4f2f11c1d5e","path":"social03-b5-73c12314bf1569.pcktail.gz"};
+  async function applySocial03Door(original,name) {
+    if(name!=='social.pck')return original;
+    const p=social03DoorPatch;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load Socialist corridor update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const output=new Uint8Array(p.bytes);
+    output.set(original.subarray(0,p.offset));output.set(tail,p.offset);
+    new DataView(output.buffer).setUint32(32,p.dir,true);
+    await checkDigest(output,p.newSHA);
+    return output;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2455,6 +2476,7 @@ window.tmFly=function(lang,sound){
       }
       if (sceneSpec) contents=await applySceneUpdate(contents,sceneSpec,sceneRequest);
       contents=await applyIdleApproachPatch(contents,name);
+      contents=await applySocial03Door(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
