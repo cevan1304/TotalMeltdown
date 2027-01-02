@@ -2386,6 +2386,28 @@ window.tmFly=function(lang,sound){
     await checkDigest(out,spec.after);
     return out;
   }
+
+  // Eight-direction stationary poses and interaction standoff (shared by both editions).
+  // Apply only after all legacy pack patches; checksums preserve unchanged game data.
+  const tmIdleApproachPatches = {"boot.pck":{"offset":56030864,"dir":56492832,"before":56261488,"bytes":56723792,"oldSHA":"323dfc7acf884fe88c496576a0c43bade5bf7f96001a3c6c73c8217df96f0f14","newSHA":"d511556a546ca6c820b0bf24093913b76e5ae9ede95aac3483424b8b315047d5","assetSHA":"d8e5d40f805d04bf696eb2d3672315e05112ea4a91d37210008ebbccf392b907","path":"idle-approach-d8e5d40f805d04.pcktail.gz"},"social.pck":{"offset":1808192,"dir":1819184,"before":1819228,"bytes":1830220,"oldSHA":"0e5c4bfa82611d84fed25bc62c0950f16ba85e3d7aae516fbfa8114d6b6dfa59","newSHA":"b9d100682d293c510f1f191b94100ebb6db0b408e9996c11fab084ab56d551c0","assetSHA":"59c5ebb7f62a2c4a7e6d3c783946cc0d128e3390dea7ad0eef85221f6e57b2bf","path":"idle-approach-59c5ebb7f62a2c.pcktail.gz"},"shared-7-8-10-2.pck":{"offset":1970560,"dir":1981856,"before":1976588,"bytes":1987884,"oldSHA":"699142b9e1ce3454705a06288decd361f88364ee6edf6f595c18e036fcd5c7ac","newSHA":"954a406c52f012e31a79c0a9482e2cc2f89610ad798ed664484e681c4b00dbb1","assetSHA":"9b9afa95aae22a71d676f87cc9d8d03a1a5dc26b1de8d5642e574847d7d3b69a","path":"idle-approach-9b9afa95aae22a.pcktail.gz"}};
+  async function applyIdleApproachPatch(original,name) {
+    const p=tmIdleApproachPatches[name];
+    if(!p)return original;
+    if(original.length!==p.before)throw Error(phrase('checksum'));
+    await checkDigest(original,p.oldSHA);
+    const response=await fetch('assets/'+p.path,{signal:AbortSignal.timeout(120000)});
+    if(!response.ok)throw Error('Could not load movement update');
+    const compressed=new Uint8Array(await response.arrayBuffer());
+    await checkDigest(compressed,p.assetSHA);
+    const tail=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(tail.length!==p.bytes-p.offset)throw Error(phrase('checksum'));
+    const output=new Uint8Array(p.bytes);
+    output.set(original.subarray(0,p.offset));output.set(tail,p.offset);
+    new DataView(output.buffer).setUint32(32,p.dir,true);
+    await checkDigest(output,p.newSHA);
+    return output;
+  }
+
   function stagePack(name) {
     if (downloadedPacks.has(name)) return Promise.resolve('/' + name);
     if (packJobs.has(name)) return packJobs.get(name);
@@ -2432,6 +2454,7 @@ window.tmFly=function(lang,sound){
         }
       }
       if (sceneSpec) contents=await applySceneUpdate(contents,sceneSpec,sceneRequest);
+      contents=await applyIdleApproachPatch(contents,name);
       engine.copyToFS('/' + name, contents.buffer);
       downloadedPacks.add(name);
       return '/' + name;
